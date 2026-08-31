@@ -61,7 +61,7 @@ COMPLETED:
 - PWA install metadata completed with Vietnamese document language, standalone manifest icons, Apple touch icon and push-capable service worker
 - CI now runs backend dependency audit, Pint check, frontend lint, typecheck and production build
 - Release runbook added for HTTPS deployment, private media handling, PostgreSQL backup/restore and controlled recovery
-- Full backend acceptance suite is green: 45 tests and 237 assertions; frontend typecheck and production build are green; dependency audits report no known vulnerabilities
+- Full backend acceptance suite is green: 45 tests and 238 assertions; frontend typecheck and production build are green; dependency audits report no known vulnerabilities
 
 IN_PROGRESS:
 - None
