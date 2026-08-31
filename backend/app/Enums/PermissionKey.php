@@ -15,6 +15,8 @@ enum PermissionKey: string
     case CustomersManage = 'customers.manage';
     case OrdersView = 'orders.view';
     case OrdersManage = 'orders.manage';
+    case DeliveryView = 'delivery.view';
+    case DeliveryManage = 'delivery.manage';
     case DevicesApprove = 'devices.approve';
     case DevicesRevoke = 'devices.revoke';
     case UsersManage = 'users.manage';

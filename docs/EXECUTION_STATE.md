@@ -44,6 +44,9 @@ COMPLETED:
 - SOLD order visibility is filtered server-side; seller transfer is explicit, owner-only and audited
 - Mobile quick view now exposes contextual Tạm chốt / Chốt đơn actions and a customer/order bottom sheet
 - P5 PHPUnit coverage added for reservation concurrency, seller capture, multi-item orders, immutable collection snapshots, seller visibility and transfer audit
+- Delivery schema/service/controller added with internal/carrier paths, COD at delivery level, assigned-agent visibility and server-side legal transition map
+- DELIVERED marks order/products SOLD; return flow preserves the original order, records return events, sets products RETURNED and exposes owner-only re-list
+- P6 PHPUnit coverage added for illegal transitions, COD placement, delivery-agent scoping, delivery-to-SOLD and return/re-list history
 
 IN_PROGRESS:
 - None
@@ -53,7 +56,7 @@ BLOCKERS:
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 
 NEXT:
-1. P6 — giao hàng, COD, state machine và khởi tạo hàng hoàn.
+1. P7 — thu tiền, nhập quỹ, tổng seller và bàn giao Chủ.
 2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MaintenanceController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +56,10 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::get('/orders/{order}', [OrderController::class, 'show'])->middleware('permission:orders.view');
     Route::post('/orders/{order}/sold', [OrderController::class, 'sold'])->middleware('permission:orders.manage');
     Route::post('/orders/{order}/seller', [OrderController::class, 'transferSeller'])->middleware('permission:orders.manage');
+    Route::post('/orders/{order}/delivery', [DeliveryController::class, 'store'])->middleware('permission:orders.manage');
+    Route::get('/deliveries/{delivery}', [DeliveryController::class, 'show'])->middleware('permission:delivery.view');
+    Route::post('/deliveries/{delivery}/transition', [DeliveryController::class, 'transition'])->middleware('permission:delivery.manage');
+    Route::post('/products/{product}/relist', [ReturnController::class, 'relist'])->middleware('permission:inventory.view');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])
