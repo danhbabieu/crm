@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,9 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
 
     Route::get('/devices', [DeviceController::class, 'index'])
         ->middleware('permission:devices.approve');
+    Route::post('/media', [MediaController::class, 'store'])
+        ->middleware('permission:inventory.view');
+    Route::get('/media/{media}', [MediaController::class, 'show']);
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

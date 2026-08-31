@@ -41,3 +41,7 @@
 .bottom-nav button span { font-size: 18px; line-height: 1; }
 .bottom-nav button.selected { color: #174c3a; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.media-upload { display: grid; gap: 8px; }
+.media-thumbnail { width: 76px; height: 76px; display: block; object-fit: cover; border-radius: 14px; background: #edf3ef; }
+.media-thumbnail-placeholder { animation: media-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes media-pulse { from { opacity: .55; } to { opacity: 1; } }
