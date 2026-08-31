@@ -70,12 +70,14 @@ class NotificationTest extends TestCase
         $this->activeDevice($owner);
         $seller = $this->user(RoleKey::Seller);
         $sellerDevice = $this->activeDevice($seller);
+        $otherSeller = $this->user(RoleKey::Seller);
         $product = Product::factory()->create();
 
         $this->actingAs($seller)->withHeader('X-Device-Id', (string) $sellerDevice->id)->postJson("/api/products/{$product->id}/reserve")->assertCreated();
 
         self::assertDatabaseHas('notifications', ['user_id' => $owner->id, 'type' => 'reservation.created', 'target_id' => (string) $product->id]);
         self::assertDatabaseMissing('notifications', ['user_id' => $seller->id, 'type' => 'reservation.created']);
+        self::assertDatabaseMissing('notifications', ['user_id' => $otherSeller->id, 'type' => 'reservation.created']);
     }
 
     private function user(RoleKey $role): User

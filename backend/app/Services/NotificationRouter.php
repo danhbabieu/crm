@@ -32,7 +32,7 @@ class NotificationRouter
     public function reservationCreated(Reservation $reservation): void
     {
         $this->send('reservation.created', [
-            'recipients' => $this->usersWith(PermissionKey::InventoryView),
+            'recipients' => $this->usersWith(PermissionKey::PurchasePriceView),
             'exclude' => [$reservation->user],
             'title' => 'Sản phẩm vừa được tạm chốt',
             'body' => "Sản phẩm {$reservation->product->code} đã được tạm chốt.",
@@ -44,7 +44,7 @@ class NotificationRouter
     public function orderConfirmed(Order $order): void
     {
         $this->send('order.confirmed', [
-            'recipients' => $this->usersWith(PermissionKey::OrdersView),
+            'recipients' => $this->usersWith(PermissionKey::PurchasePriceView),
             'exclude' => [$order->seller],
             'title' => 'Đơn hàng đã chốt',
             'body' => "Đơn #{$order->id} đã được chốt với {$order->items->count()} sản phẩm.",
@@ -55,7 +55,7 @@ class NotificationRouter
 
     public function deliveryUpdated(Delivery $delivery, User $actor): void
     {
-        $recipients = collect($this->usersWith(PermissionKey::DeliveryView)->all())
+        $recipients = collect($this->usersWith(PermissionKey::PurchasePriceView)->all())
             ->merge(collect([$delivery->order->seller, $delivery->assignedTo]))
             ->filter()
             ->unique('id')
@@ -126,7 +126,7 @@ class NotificationRouter
     public function maintenanceCompleted(MaintenanceEvent $event, User $actor): void
     {
         $this->send('maintenance.completed', [
-            'recipients' => collect($this->usersWith(PermissionKey::MaintenanceManage)->all())
+            'recipients' => collect($this->usersWith(PermissionKey::PurchasePriceView)->all())
                 ->merge(collect([$event->assignee]))
                 ->filter()
                 ->unique('id')
