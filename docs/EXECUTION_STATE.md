@@ -39,6 +39,11 @@ COMPLETED:
 - Customer and address schemas/models/services added with internal IDs, normalized unique phone numbers and multiple addresses
 - Customer API supports phone search and idempotent create-in-order-flow behavior; Google Contacts remains outside the V1 boundary
 - P4 PHPUnit coverage added for Vietnamese phone normalization, duplicate prevention, multiple addresses and phone lookup
+- Reservation and order schemas/services added with row locking and a database partial unique index for one active reservation per product
+- Order creation captures authenticated seller, supports multiple products, snapshots customer/address and collection price, and maintains product/order history
+- SOLD order visibility is filtered server-side; seller transfer is explicit, owner-only and audited
+- Mobile quick view now exposes contextual Tạm chốt / Chốt đơn actions and a customer/order bottom sheet
+- P5 PHPUnit coverage added for reservation concurrency, seller capture, multi-item orders, immutable collection snapshots, seller visibility and transfer audit
 
 IN_PROGRESS:
 - None
@@ -48,7 +53,7 @@ BLOCKERS:
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 
 NEXT:
-1. P5 — reservation, order nhiều sản phẩm, snapshot giá thu và visibility theo seller.
+1. P6 — giao hàng, COD, state machine và khởi tạo hàng hoàn.
 2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 

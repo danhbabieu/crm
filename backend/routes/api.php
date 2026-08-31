@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -43,9 +45,15 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::patch('/products/{product}', [ProductController::class, 'update'])->middleware('permission:inventory.manage');
     Route::post('/products/{product}/maintenance/body', [MaintenanceController::class, 'body'])->middleware('permission:maintenance.manage');
     Route::post('/products/{product}/maintenance/movement', [MaintenanceController::class, 'movement'])->middleware('permission:maintenance.manage');
+    Route::post('/products/{product}/reserve', [ReservationController::class, 'store'])->middleware('permission:orders.manage');
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view');
     Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:customers.manage');
     Route::post('/customers/{customer}/addresses', [CustomerController::class, 'address'])->middleware('permission:customers.manage');
+    Route::get('/orders', [OrderController::class, 'index'])->middleware('permission:orders.view');
+    Route::post('/orders', [OrderController::class, 'store'])->middleware('permission:orders.manage');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->middleware('permission:orders.view');
+    Route::post('/orders/{order}/sold', [OrderController::class, 'sold'])->middleware('permission:orders.manage');
+    Route::post('/orders/{order}/seller', [OrderController::class, 'transferSeller'])->middleware('permission:orders.manage');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

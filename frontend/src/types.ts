@@ -11,6 +11,7 @@ export type Product = {
   body_status: string
   movement_status: string
   cover_media_id: string | null
+  seller_id: number | null
   collection_price?: number | null
   description: string | null
 }
