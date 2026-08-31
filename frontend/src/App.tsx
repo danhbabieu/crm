@@ -100,10 +100,10 @@ function App() {
     setMessage('Đã gửi yêu cầu. Chờ Chủ duyệt máy này.')
   }
 
-  async function loadDevices(): Promise<void> {
+  const loadDevices = useCallback(async (): Promise<void> => {
     const response = await fetch('/api/devices', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) setDevices((await response.json() as { data: Device[] }).data)
-  }
+  }, [deviceId])
 
   async function approveDevice(id: number): Promise<void> {
     await fetch(`/api/devices/${id}/approve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
@@ -117,7 +117,7 @@ function App() {
 
   useEffect(() => {
     if (session?.role === 'OWNER') loadDevices()
-  }, [session?.role])
+  }, [loadDevices, session?.role])
 
   if (loading) return <main className="loading-screen">Đang mở Kho…</main>
 

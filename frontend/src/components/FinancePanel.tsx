@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 type FinancePanelProps = {
   deviceId: string | null
@@ -17,13 +17,13 @@ export function FinancePanel({ deviceId, role }: FinancePanelProps) {
   const [pending, setPending] = useState<PendingFinance | null>(null)
   const [message, setMessage] = useState('')
 
-  async function refresh(): Promise<void> {
+  const refresh = useCallback(async (): Promise<void> => {
     const response = await fetch('/api/finance/pending', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) setPending((await response.json() as { data: PendingFinance }).data)
     else setMessage('Không thể tải tiền chờ nhập quỹ.')
-  }
+  }, [deviceId])
 
-  useEffect(() => { refresh() }, [deviceId])
+  useEffect(() => { refresh() }, [refresh])
 
   async function fund(orderId: number): Promise<void> {
     const response = await fetch(`/api/orders/${orderId}/fund`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
