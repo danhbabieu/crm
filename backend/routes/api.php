@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MaintenanceController;
@@ -42,6 +43,9 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::patch('/products/{product}', [ProductController::class, 'update'])->middleware('permission:inventory.manage');
     Route::post('/products/{product}/maintenance/body', [MaintenanceController::class, 'body'])->middleware('permission:maintenance.manage');
     Route::post('/products/{product}/maintenance/movement', [MaintenanceController::class, 'movement'])->middleware('permission:maintenance.manage');
+    Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view');
+    Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:customers.manage');
+    Route::post('/customers/{customer}/addresses', [CustomerController::class, 'address'])->middleware('permission:customers.manage');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

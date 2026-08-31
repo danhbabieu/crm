@@ -36,6 +36,9 @@ COMPLETED:
 - `CHUA_SPA -> DA_SPA` is server-enforced only after a newly processed media record is attached to that maintenance event; prior product media cannot satisfy it
 - Movement maintenance is independent and preserves product sales status; mobile quick view includes an iPhone capture/upload bottom-sheet action for spa evidence
 - P3 PHPUnit coverage added for required new media, event attachment, actor/assignee separation, independent movement state and audit path
+- Customer and address schemas/models/services added with internal IDs, normalized unique phone numbers and multiple addresses
+- Customer API supports phone search and idempotent create-in-order-flow behavior; Google Contacts remains outside the V1 boundary
+- P4 PHPUnit coverage added for Vietnamese phone normalization, duplicate prevention, multiple addresses and phone lookup
 
 IN_PROGRESS:
 - None
@@ -45,7 +48,7 @@ BLOCKERS:
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 
 NEXT:
-1. P4 — khách hàng, chuẩn hóa số điện thoại và địa chỉ.
+1. P5 — reservation, order nhiều sản phẩm, snapshot giá thu và visibility theo seller.
 2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 

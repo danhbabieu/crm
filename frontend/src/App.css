@@ -54,6 +54,12 @@
 .maintenance-action { display: grid; gap: 9px; margin: 18px 0; padding: 15px; border-radius: 16px; background: #f5f8f5; }
 .maintenance-action strong { color: #26372e; font-size: 14px; }
 .maintenance-action input[type=file] { width: 100%; color: #6c7a71; font: inherit; font-size: 12px; }
+.customer-picker { display: grid; gap: 10px; }
+.customer-search-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.customer-search-row input, .customer-create input { min-width: 0; padding: 12px; border: 1px solid #dce5df; border-radius: 12px; font: inherit; }
+.customer-result { display: grid; gap: 3px; padding: 12px; border: 1px solid #e2eae4; border-radius: 12px; color: #26372e; text-align: left; background: #fff; font: inherit; }
+.customer-result span { color: #7b887f; font-size: 12px; }
+.customer-create { display: grid; gap: 8px; padding-top: 4px; }
 .approval-card { margin-top: 16px; padding: 20px; border: 1px solid #dce5df; border-radius: 22px; background: #fff; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .count-badge { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 999px; color: #174c3a; background: #e5f0e9; font-size: 12px; font-weight: 800; }
