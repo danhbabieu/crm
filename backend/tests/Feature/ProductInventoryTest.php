@@ -127,6 +127,24 @@ class ProductInventoryTest extends TestCase
             ->assertJsonMissingPath('data.purchase_price');
     }
 
+    public function test_reserved_product_identifies_the_employee_holding_it(): void
+    {
+        $viewer = $this->user(RoleKey::Seller);
+        $device = $this->activeDevice($viewer);
+        $holder = $this->user(RoleKey::Seller);
+        $product = Product::factory()->create([
+            'status' => ProductStatus::Reserved,
+            'seller_id' => $holder->id,
+        ]);
+
+        $this->actingAs($viewer)
+            ->withHeader('X-Device-Id', (string) $device->id)
+            ->getJson("/api/products/{$product->id}")
+            ->assertOk()
+            ->assertJsonPath('data.reserved_by.id', $holder->id)
+            ->assertJsonPath('data.reserved_by.name', $holder->name);
+    }
+
     public function test_search_prioritizes_exact_code_and_hides_another_sellers_sold_product(): void
     {
         $sellerA = $this->user(RoleKey::Seller);

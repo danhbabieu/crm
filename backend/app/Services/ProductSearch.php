@@ -14,7 +14,7 @@ class ProductSearch
     /** @return array<int, Product> */
     public function search(User $user, ?string $query = null, ?string $group = null, ?string $status = null): array
     {
-        $builder = Product::query()->with(['coverMedia', 'lot']);
+        $builder = Product::query()->with(['coverMedia', 'lot', 'seller']);
         $this->applyVisibility($builder, $user);
 
         if ($group !== null && $group !== '') {

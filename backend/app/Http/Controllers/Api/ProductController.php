@@ -112,6 +112,9 @@ class ProductController extends Controller
             'movement_status' => $product->movement_status,
             'cover_media_id' => $product->cover_media_id,
             'seller_id' => $product->seller_id,
+            'reserved_by' => $product->status === ProductStatus::Reserved && $product->seller !== null
+                ? ['id' => $product->seller->id, 'name' => $product->seller->name]
+                : null,
         ];
         if ($this->pricing->canViewPurchase($user)) {
             $data['purchase_price'] = $product->purchase_price;

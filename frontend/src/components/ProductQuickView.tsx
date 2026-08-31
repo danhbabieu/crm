@@ -77,6 +77,7 @@ export function ProductQuickView({ product, deviceId, onClose, onUpdated, userId
         <span>Vỏ<strong>{product.body_status}</strong></span>
         <span>Máy<strong>{product.movement_status}</strong></span>
       </div>
+      {product.status === 'RESERVED' && product.seller_id !== userId && <p className="notice">Đang được {product.reserved_by?.name ?? 'nhân viên khác'} giữ.</p>}
       {product.description && <p className="quick-view-description">{product.description}</p>}
       <div className="quick-actions">{product.status === 'AVAILABLE' && <button className="primary-button" type="button" disabled={reserveBusy} onClick={reserve}>{reserveBusy ? 'Đang giữ…' : 'Tạm chốt'}</button>}{product.status === 'RESERVED' && product.seller_id === userId && <button className="primary-button" type="button" onClick={() => setOrderOpen(true)}>Chốt đơn</button>}</div>
       {product.body_status === 'CHUA_SPA' && <form className="maintenance-action" onSubmit={completeSpa}><p className="eyebrow">CÔNG VIỆC</p><strong>Cập nhật spa vỏ</strong><input type="file" accept="image/jpeg,image/png,image/heic,image/heif" capture="environment" onChange={(event) => setImage(event.target.files?.[0] ?? null)} /><button className="primary-button" type="submit" disabled={!image || busy}>{busy ? 'Đang xử lý…' : 'Lưu ảnh sau spa'}</button>{error && <p className="error-text">{error}</p>}</form>}

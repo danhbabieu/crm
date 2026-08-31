@@ -140,7 +140,11 @@ run_check 'frontend production build' frontend_build
 run_check 'npm security audit' frontend_audit
 run_check 'git diff check' git_diff_check
 run_check 'UAT env template completeness' template_keys
-run_check 'runtime UAT env completeness' runtime_env
+if [[ -n "${UAT_ENV_FILE:-}" ]]; then
+    run_check 'runtime UAT env completeness' runtime_env
+else
+    skip 'runtime UAT env completeness (set UAT_ENV_FILE to validate a protected staging env)'
+fi
 run_check 'private storage configuration' storage_privacy
 
 if command -v docker >/dev/null 2>&1; then

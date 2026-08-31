@@ -12,6 +12,7 @@ export type Product = {
   movement_status: string
   cover_media_id: string | null
   seller_id: number | null
+  reserved_by: { id: number; name: string } | null
   collection_price?: number | null
   description: string | null
 }
