@@ -1,0 +1,40 @@
+<?php
+
+use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['web', 'auth'])->group(function (): void {
+    Route::post('/devices', [DeviceController::class, 'store']);
+    Route::get('/devices/current', [DeviceController::class, 'current']);
+});
+
+Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
+    Route::get('/me', function (Request $request) {
+        $user = $request->user()->load('role.permissions');
+
+        return response()->json([
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role?->key,
+            'permissions' => $user->role?->permissions->pluck('key')->values(),
+            'device' => $request->attributes->get('approved_device'),
+        ]);
+    });
+
+    Route::get('/devices', [DeviceController::class, 'index'])
+        ->middleware('permission:devices.approve');
+    Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
+        ->middleware('permission:devices.approve');
+    Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])
+        ->middleware('permission:devices.revoke');
+
+    Route::get('/users', [UserController::class, 'index'])
+        ->middleware('permission:users.manage');
+    Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])
+        ->middleware('permission:users.manage');
+    Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
+        ->middleware('permission:users.manage');
+});
