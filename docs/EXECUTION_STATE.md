@@ -56,6 +56,7 @@ COMPLETED:
 - Web Push subscription registration is private, replaceable per endpoint and opt-in through VAPID configuration; push payloads contain only notification metadata needed by the service worker
 - Notification router is wired to reservation, order confirmation, delivery, fund, owner handover, return, maintenance and device approval/revocation workflows
 - PWA notification tab, user-triggered push permission flow, authenticated subscription registration and service-worker deep links added
+- Product notification deep links now load the protected product endpoint and open its mobile quick-view sheet after marking the notification read
 - P8 PHPUnit coverage added for notification recipient scoping, read ownership, subscription rotation and reservation routing
 - P9 permission/device bypass and public media exposure checks added to the acceptance suite
 - PWA install metadata completed with Vietnamese document language, standalone manifest icons, Apple touch icon and push-capable service worker

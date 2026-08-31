@@ -12,9 +12,10 @@ const groups = [
 type InventoryScreenProps = {
   deviceId: string | null
   userId: number
+  focusProductId?: number | null
 }
 
-export function InventoryScreen({ deviceId, userId }: InventoryScreenProps) {
+export function InventoryScreen({ deviceId, userId, focusProductId = null }: InventoryScreenProps) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<string | null>(null)
   const [products, setProducts] = useState<Product[]>([])
@@ -51,6 +52,18 @@ export function InventoryScreen({ deviceId, userId }: InventoryScreenProps) {
       controller.abort()
     }
   }, [deviceId, group, query])
+
+  useEffect(() => {
+    if (!focusProductId) return
+    const controller = new AbortController()
+    fetch(`/api/products/${focusProductId}`, { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {}, signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok) setSelected((await response.json() as { data: Product }).data)
+      })
+      .catch(() => undefined)
+
+    return () => controller.abort()
+  }, [deviceId, focusProductId])
 
   return <>
     <section className="search-panel inventory-search"><label htmlFor="inventory-search">Tìm trong kho</label><div className="search-input"><span>⌕</span><input id="inventory-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Mã, tên, từ khóa…" /></div></section>

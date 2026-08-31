@@ -37,5 +37,11 @@ export function NotificationPanel({ deviceId }: NotificationPanelProps) {
     if (response.ok) setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item))
   }
 
-  return <section className="notification-panel"><div className="notification-header"><div><p className="eyebrow">CẬP NHẬT TỪ CRM</p><h2>Thông báo</h2></div><button className="small-button" type="button" onClick={refresh}>Làm mới</button></div><PushSetup deviceId={deviceId} />{message && <p className="error-text">{message}</p>}{notifications.length === 0 ? <div className="empty-state"><div className="empty-icon">◌</div><h2>Chưa có thông báo</h2><p>Các cập nhật về đơn hàng, giao hàng và công việc sẽ xuất hiện ở đây.</p></div> : <div className="notification-list">{notifications.map((notification) => <a className={`notification-card${notification.read_at ? '' : ' unread'}`} href={targetPath(notification)} key={notification.id} onClick={() => markRead(notification)}><div><strong>{notification.title}</strong><p>{notification.body}</p><small>{new Date(notification.created_at).toLocaleString('vi-VN')}</small></div><span aria-hidden="true">›</span></a>)}</div>}</section>
+  async function openNotification(event: React.MouseEvent<HTMLAnchorElement>, notification: AppNotification): Promise<void> {
+    event.preventDefault()
+    await markRead(notification)
+    window.location.assign(targetPath(notification))
+  }
+
+  return <section className="notification-panel"><div className="notification-header"><div><p className="eyebrow">CẬP NHẬT TỪ CRM</p><h2>Thông báo</h2></div><button className="small-button" type="button" onClick={refresh}>Làm mới</button></div><PushSetup deviceId={deviceId} />{message && <p className="error-text">{message}</p>}{notifications.length === 0 ? <div className="empty-state"><div className="empty-icon">◌</div><h2>Chưa có thông báo</h2><p>Các cập nhật về đơn hàng, giao hàng và công việc sẽ xuất hiện ở đây.</p></div> : <div className="notification-list">{notifications.map((notification) => <a className={`notification-card${notification.read_at ? '' : ' unread'}`} href={targetPath(notification)} key={notification.id} onClick={(event) => openNotification(event, notification)}><div><strong>{notification.title}</strong><p>{notification.body}</p><small>{new Date(notification.created_at).toLocaleString('vi-VN')}</small></div><span aria-hidden="true">›</span></a>)}</div>}</section>
 }

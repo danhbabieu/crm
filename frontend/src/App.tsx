@@ -42,6 +42,7 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<'inventory' | 'finance' | 'notifications'>('inventory')
+  const focusProductId = Number(new URLSearchParams(window.location.search).get('product')) || null
 
   const deviceId = window.localStorage.getItem(deviceIdKey)
 
@@ -161,7 +162,7 @@ function App() {
         <div><p className="eyebrow">XIN CHÀO, {session.name.split(' ').at(-1)?.toUpperCase()}</p><h1>{activeTab === 'inventory' ? 'Kho hàng' : activeTab === 'finance' ? 'Công việc' : 'Thông báo'}</h1></div>
         <button className="avatar" aria-label="Mở tài khoản">{session.name.charAt(0)}</button>
       </header>
-      {activeTab === 'inventory' ? <InventoryScreen deviceId={deviceId} userId={session.id} /> : activeTab === 'finance' ? <FinancePanel deviceId={deviceId} role={session.role} /> : <NotificationPanel deviceId={deviceId} />}
+      {activeTab === 'inventory' ? <InventoryScreen deviceId={deviceId} userId={session.id} focusProductId={focusProductId} /> : activeTab === 'finance' ? <FinancePanel deviceId={deviceId} role={session.role} /> : <NotificationPanel deviceId={deviceId} />}
       {session.role === 'OWNER' && <section className="approval-card"><div className="section-heading"><div><p className="eyebrow">QUẢN TRỊ</p><h2>Phê duyệt thiết bị</h2></div><span className="count-badge">{devices.filter((device) => device.status === 'PENDING').length}</span></div>{devices.filter((device) => device.status === 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.platform}</span></div><button className="small-button" onClick={() => approveDevice(device.id)}>Duyệt</button></div>)}{devices.filter((device) => device.status === 'PENDING').length === 0 && <p className="muted">Không có máy đang chờ.</p>}<details className="device-history"><summary>Thiết bị đã duyệt / thu hồi</summary>{devices.filter((device) => device.status !== 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.status}</span></div>{device.status === 'ACTIVE' && <button className="small-button danger-button" onClick={() => revokeDevice(device.id)}>Thu hồi</button>}</div>)}</details></section>}
       <button className="secondary-button" onClick={requestDevice}>Đăng ký máy mới</button>
       <nav className="bottom-nav" aria-label="Điều hướng chính"><button className={activeTab === 'inventory' ? 'selected' : ''} type="button" onClick={() => setActiveTab('inventory')}><span>⌂</span>Kho</button><button type="button"><span>▱</span>Đơn</button><button className={activeTab === 'finance' ? 'selected' : ''} type="button" onClick={() => setActiveTab('finance')}><span>✓</span>Việc</button><button className={activeTab === 'notifications' ? 'selected' : ''} type="button" onClick={() => setActiveTab('notifications')}><span>◌</span>Thông báo</button><button type="button"><span>◉</span>Tôi</button></nav>
