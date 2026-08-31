@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['customer_id', 'seller_id', 'status', 'customer_name_snapshot', 'customer_phone_snapshot', 'customer_address_snapshot', 'confirmed_at', 'sold_at'])]
 class Order extends Model
@@ -27,6 +28,16 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function fundEntry(): HasOne
+    {
+        return $this->hasOne(FundEntry::class);
+    }
+
+    public function moneyReceipts(): HasMany
+    {
+        return $this->hasMany(MoneyReceipt::class);
     }
 
     protected function casts(): array

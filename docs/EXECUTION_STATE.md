@@ -47,6 +47,11 @@ COMPLETED:
 - Delivery schema/service/controller added with internal/carrier paths, COD at delivery level, assigned-agent visibility and server-side legal transition map
 - DELIVERED marks order/products SOLD; return flow preserves the original order, records return events, sets products RETURNED and exposes owner-only re-list
 - P6 PHPUnit coverage added for illegal transitions, COD placement, delivery-agent scoping, delivery-to-SOLD and return/re-list history
+- MoneyReceipt, FundEntry and OwnerHandover schemas/services added; seller pending-money scope is server-filtered and accountant view is grouped by seller with global totals
+- Fund intake ignores client-supplied amounts and calculates from order-item collection-price snapshots; funded orders leave the pending list
+- Bulk owner handover calculates its official total on the server, prevents duplicate/ineligible entries, rejects accountant approval and preserves owner receipt history
+- Finance permission split added: seller view only, accountant manage, owner approval; mobile task panel shows scoped totals and accountant fund actions
+- P7 PHPUnit coverage added for role-scoped pending totals, server-calculated fund entry and owner handover approval
 
 IN_PROGRESS:
 - None
@@ -56,7 +61,7 @@ BLOCKERS:
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 
 NEXT:
-1. P7 — thu tiền, nhập quỹ, tổng seller và bàn giao Chủ.
+1. P8 — thông báo in-app, deep-link và Web Push subscription.
 2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 

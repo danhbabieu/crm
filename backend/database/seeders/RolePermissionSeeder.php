@@ -35,6 +35,9 @@ class RolePermissionSeeder extends Seeder
             PermissionKey::OrdersManage->value => 'Quản lý đơn hàng',
             PermissionKey::DeliveryView->value => 'Xem giao hàng',
             PermissionKey::DeliveryManage->value => 'Cập nhật giao hàng',
+            PermissionKey::FinanceView->value => 'Xem tài chính',
+            PermissionKey::FinanceManage->value => 'Nhập quỹ',
+            PermissionKey::FinanceApprove->value => 'Xác nhận bàn giao chủ',
             PermissionKey::DevicesApprove->value => 'Duyệt thiết bị',
             PermissionKey::DevicesRevoke->value => 'Thu hồi thiết bị',
             PermissionKey::UsersManage->value => 'Quản lý người dùng',
@@ -59,6 +62,8 @@ class RolePermissionSeeder extends Seeder
                 $permissions[PermissionKey::OrdersManage->value],
                 $permissions[PermissionKey::DeliveryView->value],
                 $permissions[PermissionKey::DeliveryManage->value],
+                $permissions[PermissionKey::FinanceView->value],
+                $permissions[PermissionKey::FinanceManage->value],
             ],
             RoleKey::Seller->value => [
                 $permissions[PermissionKey::InventoryView->value],
@@ -70,6 +75,7 @@ class RolePermissionSeeder extends Seeder
                 $permissions[PermissionKey::OrdersManage->value],
                 $permissions[PermissionKey::DeliveryView->value],
                 $permissions[PermissionKey::DeliveryManage->value],
+                $permissions[PermissionKey::FinanceView->value],
             ],
             RoleKey::Delivery->value => [
                 $permissions[PermissionKey::DeliveryView->value],

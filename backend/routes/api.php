@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MediaController;
@@ -56,6 +57,10 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::get('/orders/{order}', [OrderController::class, 'show'])->middleware('permission:orders.view');
     Route::post('/orders/{order}/sold', [OrderController::class, 'sold'])->middleware('permission:orders.manage');
     Route::post('/orders/{order}/seller', [OrderController::class, 'transferSeller'])->middleware('permission:orders.manage');
+    Route::get('/finance/pending', [FinanceController::class, 'pending'])->middleware('permission:finance.view');
+    Route::post('/orders/{order}/fund', [FinanceController::class, 'fund'])->middleware('permission:finance.manage');
+    Route::post('/handovers', [FinanceController::class, 'handover'])->middleware('permission:finance.manage');
+    Route::post('/handovers/{handover}/receive', [FinanceController::class, 'receive'])->middleware('permission:finance.approve');
     Route::post('/orders/{order}/delivery', [DeliveryController::class, 'store'])->middleware('permission:orders.manage');
     Route::get('/deliveries/{delivery}', [DeliveryController::class, 'show'])->middleware('permission:delivery.view');
     Route::post('/deliveries/{delivery}/transition', [DeliveryController::class, 'transition'])->middleware('permission:delivery.manage');

@@ -64,6 +64,14 @@
 .customer-result { display: grid; gap: 3px; padding: 12px; border: 1px solid #e2eae4; border-radius: 12px; color: #26372e; text-align: left; background: #fff; font: inherit; }
 .customer-result span { color: #7b887f; font-size: 12px; }
 .customer-create { display: grid; gap: 8px; padding-top: 4px; }
+.finance-panel { display: grid; gap: 10px; margin-top: 26px; }
+.finance-total { display: grid; gap: 7px; padding: 18px; border-radius: 20px; color: white; background: #174c3a; }
+.finance-total strong { font-size: 27px; letter-spacing: -.03em; }
+.finance-group, .finance-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; border: 1px solid #e2eae4; border-radius: 14px; background: #fff; }
+.finance-group span, .finance-order span { display: grid; gap: 3px; color: #26372e; font-size: 13px; }
+.finance-group small, .finance-order small { color: #849087; font-size: 11px; }
+.finance-group strong, .finance-order strong { color: #174c3a; font-size: 13px; }
+.finance-orders { display: grid; gap: 8px; margin-top: 8px; }
 .approval-card { margin-top: 16px; padding: 20px; border: 1px solid #dce5df; border-radius: 22px; background: #fff; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .count-badge { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 999px; color: #174c3a; background: #e5f0e9; font-size: 12px; font-weight: 800; }
