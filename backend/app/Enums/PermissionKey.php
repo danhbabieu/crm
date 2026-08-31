@@ -10,6 +10,7 @@ enum PermissionKey: string
     case PurchasePriceWrite = 'pricing.purchase.write';
     case CollectionPriceView = 'pricing.collection.view';
     case CollectionPriceWrite = 'pricing.collection.write';
+    case MaintenanceManage = 'maintenance.manage';
     case DevicesApprove = 'devices.approve';
     case DevicesRevoke = 'devices.revoke';
     case UsersManage = 'users.manage';

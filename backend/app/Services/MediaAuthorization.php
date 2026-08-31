@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\PermissionKey;
 use App\Enums\ProductStatus;
+use App\Models\MaintenanceEvent;
 use App\Models\Media;
 use App\Models\Product;
 use App\Models\User;
@@ -12,11 +13,13 @@ class MediaAuthorization
 {
     public function canAccess(User $user, string $entityType, string $entityId): bool
     {
-        if (! $user->hasPermission(PermissionKey::InventoryView->value) || $entityType !== 'product') {
+        if (! $user->hasPermission(PermissionKey::InventoryView->value)) {
             return false;
         }
 
-        $product = Product::query()->find($entityId);
+        $product = $entityType === 'product'
+            ? Product::query()->find($entityId)
+            : ($entityType === 'maintenance_event' ? MaintenanceEvent::query()->find($entityId)?->product : null);
         if (! $product) {
             return false;
         }

@@ -56,6 +56,6 @@ export function InventoryScreen({ deviceId }: InventoryScreenProps) {
     <nav className="category-tabs" aria-label="Nhóm sản phẩm">{groups.map(([value, label]) => <button key={value} className={group === value ? 'active' : ''} type="button" aria-pressed={group === value} onClick={() => setGroup(group === value ? null : value)}>{label}</button>)}</nav>
     {error && <p className="error-text inventory-error">{error}</p>}
     {loading ? <div className="product-list" aria-label="Đang tải kho">{[1, 2, 3].map((item) => <div className="product-card skeleton-card" key={item} />)}</div> : products.length > 0 ? <div className="product-list">{products.map((product) => <ProductCard key={product.id} product={product} deviceId={deviceId} onOpen={setSelected} />)}</div> : <section className="empty-state inventory-empty"><div className="empty-icon">⌁</div><h2>{query ? 'Không tìm thấy sản phẩm' : 'Kho đang sẵn sàng'}</h2><p>{query ? 'Thử mã, tên hoặc từ khóa khác.' : 'Sản phẩm sẽ xuất hiện tại đây khi được nhập vào kho.'}</p></section>}
-    <ProductQuickView product={selected} deviceId={deviceId} onClose={() => setSelected(null)} />
+    <ProductQuickView product={selected} deviceId={deviceId} onClose={() => setSelected(null)} onUpdated={(updated) => { setProducts((items) => items.map((item) => item.id === updated.id ? updated : item)); setSelected(updated) }} />
   </>
 }

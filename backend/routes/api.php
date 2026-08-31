@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\LotController;
+use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\UserController;
@@ -39,6 +40,8 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::get('/products/{product}', [ProductController::class, 'show'])->middleware('permission:inventory.view');
     Route::post('/products', [ProductController::class, 'store'])->middleware('permission:inventory.manage');
     Route::patch('/products/{product}', [ProductController::class, 'update'])->middleware('permission:inventory.manage');
+    Route::post('/products/{product}/maintenance/body', [MaintenanceController::class, 'body'])->middleware('permission:maintenance.manage');
+    Route::post('/products/{product}/maintenance/movement', [MaintenanceController::class, 'movement'])->middleware('permission:maintenance.manage');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

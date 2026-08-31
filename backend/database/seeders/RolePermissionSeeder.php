@@ -28,6 +28,7 @@ class RolePermissionSeeder extends Seeder
             PermissionKey::PurchasePriceWrite->value => 'Nhập giá nhập',
             PermissionKey::CollectionPriceView->value => 'Xem giá thu',
             PermissionKey::CollectionPriceWrite->value => 'Nhập giá thu',
+            PermissionKey::MaintenanceManage->value => 'Cập nhật bảo dưỡng',
             PermissionKey::DevicesApprove->value => 'Duyệt thiết bị',
             PermissionKey::DevicesRevoke->value => 'Thu hồi thiết bị',
             PermissionKey::UsersManage->value => 'Quản lý người dùng',
@@ -45,10 +46,12 @@ class RolePermissionSeeder extends Seeder
                 $permissions[PermissionKey::PurchasePriceWrite->value],
                 $permissions[PermissionKey::CollectionPriceView->value],
                 $permissions[PermissionKey::CollectionPriceWrite->value],
+                $permissions[PermissionKey::MaintenanceManage->value],
             ],
             RoleKey::Seller->value => [
                 $permissions[PermissionKey::InventoryView->value],
                 $permissions[PermissionKey::CollectionPriceView->value],
+                $permissions[PermissionKey::MaintenanceManage->value],
             ],
             RoleKey::Delivery->value => [],
         ];
