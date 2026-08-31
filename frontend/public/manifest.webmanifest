@@ -1,0 +1,9 @@
+{
+  "name": "CRM Nội bộ",
+  "short_name": "CRM",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfcfb",
+  "theme_color": "#174c3a",
+  "icons": []
+}

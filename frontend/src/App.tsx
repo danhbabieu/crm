@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useState } from 'react'
+import { usePasskeyVerify } from '@laravel/passkeys/react'
+import './App.css'
+
+type Device = {
+  id: number
+  name: string
+  platform: string
+  status: 'PENDING' | 'ACTIVE' | 'REVOKED'
+  user?: { name: string; email: string }
+}
+
+type Session = {
+  id: number
+  name: string
+  email: string
+  role: string | null
+  permissions: string[]
+  device: Device
+}
+
+const deviceIdKey = 'crm.approved-device-id'
+const fingerprintKey = 'crm.device-fingerprint'
+
+function getDeviceFingerprint(): string {
+  const saved = window.localStorage.getItem(fingerprintKey)
+  if (saved) return saved
+
+  const fingerprint = crypto.randomUUID()
+  window.localStorage.setItem(fingerprintKey, fingerprint)
+  return fingerprint
+}
+
+function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [pendingDevice, setPendingDevice] = useState<Device | null>(null)
+  const [authenticatedWithoutDevice, setAuthenticatedWithoutDevice] = useState(false)
+  const [devices, setDevices] = useState<Device[]>([])
+  const [loading, setLoading] = useState(true)
+  const [message, setMessage] = useState('')
+
+  const deviceId = window.localStorage.getItem(deviceIdKey)
+
+  const refreshSession = useCallback(async () => {
+    const response = await fetch('/api/me', {
+      credentials: 'include',
+      headers: deviceId ? { 'X-Device-Id': deviceId } : {},
+    })
+
+    if (response.ok) {
+      setSession(await response.json() as Session)
+      setPendingDevice(null)
+      setAuthenticatedWithoutDevice(false)
+      return
+    }
+
+    if (response.status === 403) {
+      setSession(null)
+      const pendingResponse = await fetch('/api/devices/current', { credentials: 'include' })
+      if (pendingResponse.ok) {
+        setPendingDevice((await pendingResponse.json() as { data: Device }).data)
+      } else {
+        setAuthenticatedWithoutDevice(true)
+      }
+      setMessage('Thiết bị đang chờ Chủ duyệt.')
+    }
+  }, [deviceId])
+
+  useEffect(() => {
+    refreshSession().finally(() => setLoading(false))
+  }, [refreshSession])
+
+  const passkey = usePasskeyVerify({
+    onSuccess: () => {
+      refreshSession()
+    },
+  })
+
+  async function requestDevice(): Promise<void> {
+    setMessage('')
+    const response = await fetch('/api/devices', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'iPhone', platform: 'ios', fingerprint: getDeviceFingerprint() }),
+    })
+
+    if (!response.ok) {
+      setMessage('Không thể gửi yêu cầu thiết bị. Vui lòng đăng nhập lại.')
+      return
+    }
+
+    const body = await response.json() as { data: Device }
+    window.localStorage.setItem(deviceIdKey, String(body.data.id))
+    setPendingDevice(body.data)
+    setMessage('Đã gửi yêu cầu. Chờ Chủ duyệt máy này.')
+  }
+
+  async function loadDevices(): Promise<void> {
+    const response = await fetch('/api/devices', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    if (response.ok) setDevices((await response.json() as { data: Device[] }).data)
+  }
+
+  async function approveDevice(id: number): Promise<void> {
+    await fetch(`/api/devices/${id}/approve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    await loadDevices()
+  }
+
+  async function revokeDevice(id: number): Promise<void> {
+    await fetch(`/api/devices/${id}/revoke`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    await loadDevices()
+  }
+
+  useEffect(() => {
+    if (session?.role === 'OWNER') loadDevices()
+  }, [session?.role])
+
+  if (loading) return <main className="loading-screen">Đang mở Kho…</main>
+
+  if (!session && !pendingDevice) {
+    return (
+      <main className="auth-screen">
+        <div className="brand-mark">C</div>
+        <p className="eyebrow">CRM NỘI BỘ</p>
+        <h1>Kho trong tầm tay.</h1>
+        <p className="muted">Đăng nhập nhanh bằng passkey và Face ID trên iPhone đã được duyệt.</p>
+        <input className="sr-only" autoComplete="email webauthn" aria-label="Tài khoản passkey" />
+        <button className="primary-button" onClick={() => passkey.verify()} disabled={!passkey.isSupported || passkey.isLoading}>
+          {passkey.isLoading ? 'Đang xác thực…' : 'Đăng nhập bằng Face ID'}
+        </button>
+        {authenticatedWithoutDevice && <button className="secondary-button" onClick={requestDevice}>Đăng ký iPhone này</button>}
+        {!passkey.isSupported && <p className="error-text">Trình duyệt này chưa hỗ trợ passkey.</p>}
+        {passkey.error && <p className="error-text">{passkey.error}</p>}
+        {message && <p className="notice">{message}</p>}
+      </main>
+    )
+  }
+
+  if (pendingDevice) {
+    return (
+      <main className="auth-screen">
+        <div className="status-icon">⏳</div>
+        <p className="eyebrow">THIẾT BỊ MỚI</p>
+        <h1>Chờ Chủ duyệt máy.</h1>
+        <p className="muted">{pendingDevice.name} đã được gửi yêu cầu. Dữ liệu nghiệp vụ vẫn được khóa cho đến khi duyệt.</p>
+        <button className="secondary-button" onClick={refreshSession}>Kiểm tra lại</button>
+        {message && <p className="notice">{message}</p>}
+      </main>
+    )
+  }
+
+  if (!session) return <main className="loading-screen">Đang xác thực…</main>
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div><p className="eyebrow">XIN CHÀO, {session.name.split(' ').at(-1)?.toUpperCase()}</p><h1>Kho hàng</h1></div>
+        <button className="avatar" aria-label="Mở tài khoản">{session.name.charAt(0)}</button>
+      </header>
+      <section className="search-panel"><label htmlFor="search">Tìm trong kho</label><div className="search-input"><span>⌕</span><input id="search" placeholder="Mã, tên, từ khóa…" /></div></section>
+      <nav className="category-tabs" aria-label="Nhóm sản phẩm"><button className="active">Tất cả</button><button>Đồng hồ treo tường</button><button>Đồng hồ vai bò</button><button>Khác</button></nav>
+      <section className="empty-state"><div className="empty-icon">⌁</div><h2>Kho đang sẵn sàng</h2><p>Sản phẩm và tìm kiếm sẽ được nối vào ở P2. P0 đã khóa quyền truy cập theo user và thiết bị.</p></section>
+      {session.role === 'OWNER' && <section className="approval-card"><div className="section-heading"><div><p className="eyebrow">QUẢN TRỊ</p><h2>Phê duyệt thiết bị</h2></div><span className="count-badge">{devices.filter((device) => device.status === 'PENDING').length}</span></div>{devices.filter((device) => device.status === 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.platform}</span></div><button className="small-button" onClick={() => approveDevice(device.id)}>Duyệt</button></div>)}{devices.filter((device) => device.status === 'PENDING').length === 0 && <p className="muted">Không có máy đang chờ.</p>}<details className="device-history"><summary>Thiết bị đã duyệt / thu hồi</summary>{devices.filter((device) => device.status !== 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.status}</span></div>{device.status === 'ACTIVE' && <button className="small-button danger-button" onClick={() => revokeDevice(device.id)}>Thu hồi</button>}</div>)}</details></section>}
+      <button className="secondary-button" onClick={requestDevice}>Đăng ký máy mới</button>
+      <nav className="bottom-nav" aria-label="Điều hướng chính"><button className="selected"><span>⌂</span>Kho</button><button><span>▱</span>Đơn</button><button><span>✓</span>Việc</button><button><span>◌</span>Thông báo</button><button><span>◉</span>Tôi</button></nav>
+    </main>
+  )
+}
+
+export default App
