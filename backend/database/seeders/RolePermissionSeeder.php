@@ -23,6 +23,11 @@ class RolePermissionSeeder extends Seeder
 
         $permissions = collect([
             PermissionKey::InventoryView->value => 'Xem kho',
+            PermissionKey::InventoryManage->value => 'Quản lý kho',
+            PermissionKey::PurchasePriceView->value => 'Xem giá nhập',
+            PermissionKey::PurchasePriceWrite->value => 'Nhập giá nhập',
+            PermissionKey::CollectionPriceView->value => 'Xem giá thu',
+            PermissionKey::CollectionPriceWrite->value => 'Nhập giá thu',
             PermissionKey::DevicesApprove->value => 'Duyệt thiết bị',
             PermissionKey::DevicesRevoke->value => 'Thu hồi thiết bị',
             PermissionKey::UsersManage->value => 'Quản lý người dùng',
@@ -33,8 +38,18 @@ class RolePermissionSeeder extends Seeder
 
         $rolePermissions = [
             RoleKey::Owner->value => $permissions->all(),
-            RoleKey::Accountant->value => [$permissions[PermissionKey::InventoryView->value]],
-            RoleKey::Seller->value => [$permissions[PermissionKey::InventoryView->value]],
+            RoleKey::Accountant->value => [
+                $permissions[PermissionKey::InventoryView->value],
+                $permissions[PermissionKey::InventoryManage->value],
+                $permissions[PermissionKey::PurchasePriceView->value],
+                $permissions[PermissionKey::PurchasePriceWrite->value],
+                $permissions[PermissionKey::CollectionPriceView->value],
+                $permissions[PermissionKey::CollectionPriceWrite->value],
+            ],
+            RoleKey::Seller->value => [
+                $permissions[PermissionKey::InventoryView->value],
+                $permissions[PermissionKey::CollectionPriceView->value],
+            ],
             RoleKey::Delivery->value => [],
         ];
 

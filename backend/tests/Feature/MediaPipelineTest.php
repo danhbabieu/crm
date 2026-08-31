@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Enums\RoleKey;
 use App\Models\ApprovedDevice;
 use App\Models\Media;
+use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -35,7 +36,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-1',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->image('clock.jpg', 2400, 1200),
             ]);
 
@@ -63,7 +64,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-2',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->image('clock.png', 800, 600),
             ]);
 
@@ -93,7 +94,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-heic',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => $heic,
             ]);
 
@@ -109,7 +110,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-3',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->create('payload.txt', 10, 'text/plain'),
             ])
             ->assertUnprocessable();
@@ -127,7 +128,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-too-large',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->image('large.jpg', 101, 101),
             ])
             ->assertUnprocessable();
@@ -143,7 +144,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $device->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-stream',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->image('clock.jpg', 100, 80),
             ])
             ->assertCreated();
@@ -165,7 +166,7 @@ class MediaPipelineTest extends TestCase
             ->withHeader('X-Device-Id', (string) $ownerDevice->id)
             ->post('/api/media', [
                 'entity_type' => 'product',
-                'entity_id' => 'product-4',
+                'entity_id' => $this->mediaEntityId(),
                 'image' => UploadedFile::fake()->image('clock.jpg', 100, 100),
             ])
             ->assertCreated();
@@ -188,6 +189,11 @@ class MediaPipelineTest extends TestCase
         return User::factory()->create([
             'role_id' => Role::query()->where('key', $role->value)->valueOrFail('id'),
         ]);
+    }
+
+    private function mediaEntityId(): string
+    {
+        return (string) Product::factory()->create()->id;
     }
 
     private function writeTemp(string $contents): string

@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +32,13 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::post('/media', [MediaController::class, 'store'])
         ->middleware('permission:inventory.view');
     Route::get('/media/{media}', [MediaController::class, 'show']);
+    Route::get('/lots', [LotController::class, 'index'])->middleware('permission:inventory.view');
+    Route::get('/lots/{lot}', [LotController::class, 'show'])->middleware('permission:inventory.view');
+    Route::post('/lots', [LotController::class, 'store'])->middleware('permission:inventory.manage');
+    Route::get('/products', [ProductController::class, 'index'])->middleware('permission:inventory.view');
+    Route::get('/products/{product}', [ProductController::class, 'show'])->middleware('permission:inventory.view');
+    Route::post('/products', [ProductController::class, 'store'])->middleware('permission:inventory.manage');
+    Route::patch('/products/{product}', [ProductController::class, 'update'])->middleware('permission:inventory.manage');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

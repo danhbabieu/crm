@@ -28,6 +28,10 @@ COMPLETED:
 - Media records store processed variants and dimensions; protected stream endpoint checks authenticated user, active device and inventory permission
 - iPhone-oriented `MediaUpload` and authenticated `MediaThumbnail` components added
 - P1 PHPUnit coverage added for JPEG/PNG/HEIC normalization, dimensions, metadata stripping, temporary cleanup, private stream access and authorization denial
+- Lot and product schemas/models/factories added with optional source seller, independent sales/body/movement state fields and unique normalized product codes
+- Pricing permission matrix added; accountant may enter purchase/collection price once, owner may edit afterward, and API responses omit purchase price for sellers
+- PostgreSQL-oriented normalized search document and backend visibility filtering added; exact code is ranked first and sellers cannot see another seller's SOLD products
+- Mobile warehouse screen added with one-box debounced search, three primary product groups, minimal cards, skeleton loading, private thumbnails and quick-view bottom sheet
 
 IN_PROGRESS:
 - None
@@ -37,7 +41,7 @@ BLOCKERS:
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 
 NEXT:
-1. P2 — lô, sản phẩm, pricing permission và search-first inventory UI.
+1. P3 — bảo dưỡng, trạng thái vỏ/máy và invariant ảnh mới sau spa.
 2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 

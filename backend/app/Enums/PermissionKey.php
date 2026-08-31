@@ -5,6 +5,11 @@ namespace App\Enums;
 enum PermissionKey: string
 {
     case InventoryView = 'inventory.view';
+    case InventoryManage = 'inventory.manage';
+    case PurchasePriceView = 'pricing.purchase.view';
+    case PurchasePriceWrite = 'pricing.purchase.write';
+    case CollectionPriceView = 'pricing.collection.view';
+    case CollectionPriceWrite = 'pricing.collection.write';
     case DevicesApprove = 'devices.approve';
     case DevicesRevoke = 'devices.revoke';
     case UsersManage = 'users.manage';

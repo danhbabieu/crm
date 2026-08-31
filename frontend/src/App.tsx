@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { usePasskeyVerify } from '@laravel/passkeys/react'
+import { InventoryScreen } from './components/InventoryScreen'
 import './App.css'
 
 type Device = {
@@ -157,9 +158,7 @@ function App() {
         <div><p className="eyebrow">XIN CHÀO, {session.name.split(' ').at(-1)?.toUpperCase()}</p><h1>Kho hàng</h1></div>
         <button className="avatar" aria-label="Mở tài khoản">{session.name.charAt(0)}</button>
       </header>
-      <section className="search-panel"><label htmlFor="search">Tìm trong kho</label><div className="search-input"><span>⌕</span><input id="search" placeholder="Mã, tên, từ khóa…" /></div></section>
-      <nav className="category-tabs" aria-label="Nhóm sản phẩm"><button className="active">Tất cả</button><button>Đồng hồ treo tường</button><button>Đồng hồ vai bò</button><button>Khác</button></nav>
-      <section className="empty-state"><div className="empty-icon">⌁</div><h2>Kho đang sẵn sàng</h2><p>Sản phẩm và tìm kiếm sẽ được nối vào ở P2. P0 đã khóa quyền truy cập theo user và thiết bị.</p></section>
+      <InventoryScreen deviceId={deviceId} />
       {session.role === 'OWNER' && <section className="approval-card"><div className="section-heading"><div><p className="eyebrow">QUẢN TRỊ</p><h2>Phê duyệt thiết bị</h2></div><span className="count-badge">{devices.filter((device) => device.status === 'PENDING').length}</span></div>{devices.filter((device) => device.status === 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.platform}</span></div><button className="small-button" onClick={() => approveDevice(device.id)}>Duyệt</button></div>)}{devices.filter((device) => device.status === 'PENDING').length === 0 && <p className="muted">Không có máy đang chờ.</p>}<details className="device-history"><summary>Thiết bị đã duyệt / thu hồi</summary>{devices.filter((device) => device.status !== 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.status}</span></div>{device.status === 'ACTIVE' && <button className="small-button danger-button" onClick={() => revokeDevice(device.id)}>Thu hồi</button>}</div>)}</details></section>}
       <button className="secondary-button" onClick={requestDevice}>Đăng ký máy mới</button>
       <nav className="bottom-nav" aria-label="Điều hướng chính"><button className="selected"><span>⌂</span>Kho</button><button><span>▱</span>Đơn</button><button><span>✓</span>Việc</button><button><span>◌</span>Thông báo</button><button><span>◉</span>Tôi</button></nav>
