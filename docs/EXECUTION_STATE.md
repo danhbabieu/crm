@@ -1,7 +1,7 @@
 # EXECUTION STATE
 
-CURRENT_PHASE: P8
-STATUS: P8_COMPLETE_TESTS_GREEN
+CURRENT_PHASE: P9
+STATUS: READY_FOR_UAT
 
 COMPLETED:
 - Product requirements consolidated
@@ -57,6 +57,11 @@ COMPLETED:
 - Notification router is wired to reservation, order confirmation, delivery, fund, owner handover, return, maintenance and device approval/revocation workflows
 - PWA notification tab, user-triggered push permission flow, authenticated subscription registration and service-worker deep links added
 - P8 PHPUnit coverage added for notification recipient scoping, read ownership, subscription rotation and reservation routing
+- P9 permission/device bypass and public media exposure checks added to the acceptance suite
+- PWA install metadata completed with Vietnamese document language, standalone manifest icons, Apple touch icon and push-capable service worker
+- CI now runs backend dependency audit, Pint check, frontend lint, typecheck and production build
+- Release runbook added for HTTPS deployment, private media handling, PostgreSQL backup/restore and controlled recovery
+- Full backend acceptance suite is green: 45 tests and 237 assertions; frontend typecheck and production build are green; dependency audits report no known vulnerabilities
 
 IN_PROGRESS:
 - None
@@ -67,9 +72,8 @@ BLOCKERS:
 - Web Push production delivery requires HTTPS and deployment-provided VAPID keys; local `.env.example` keeps delivery disabled by default.
 
 NEXT:
-1. P9 — hardening, CI/typecheck, backup/restore runbook and final acceptance audit.
-2. Chạy UAT WebAuthn/Web Push trên origin HTTPS và iPhone đã đăng ký.
-3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
+1. Chạy UAT WebAuthn/Web Push trên origin HTTPS và iPhone đã đăng ký.
+2. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL và thực hiện backup/restore diễn tập theo runbook.
 
 RULE:
 Không chuyển phase nếu test hiện tại chưa xanh.
