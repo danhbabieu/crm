@@ -71,6 +71,7 @@ BLOCKERS:
 - Docker CLI chưa có trên máy phát triển nên chưa chạy được `docker compose config/up` cục bộ; Compose/CI files đã được tạo và CI khai báo PostgreSQL service.
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
 - Web Push production delivery requires HTTPS and deployment-provided VAPID keys; local `.env.example` keeps delivery disabled by default.
+- UAT preparation adds a privacy-safe Web Push boundary, owner bootstrap configuration, an iPhone-operable checklist and `scripts/uat-checks.sh`; actual PostgreSQL/private S3/HTTPS/WebAuthn/Web Push still require staging infrastructure.
 
 NEXT:
 1. Chạy UAT WebAuthn/Web Push trên origin HTTPS và iPhone đã đăng ký.

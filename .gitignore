@@ -5,6 +5,7 @@
 backend/.env
 backend/.env.*
 !backend/.env.example
+!backend/.env.uat.example
 backend/vendor/
 backend/node_modules/
 backend/public/build/

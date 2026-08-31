@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\NotificationRouter;
+use App\Services\WebPushNotifier;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,6 +63,35 @@ class NotificationTest extends TestCase
         $this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id)->postJson('/api/push-subscriptions', [...$payload, 'auth_token' => 'rotated'])->assertOk();
         self::assertDatabaseCount('push_subscriptions', 1);
         self::assertDatabaseHas('push_subscriptions', ['user_id' => $seller->id, 'auth_token' => 'rotated']);
+    }
+
+    public function test_web_push_payload_is_minimal_and_excludes_sensitive_notification_text(): void
+    {
+        $notification = new Notification([
+            'id' => 'notification-1',
+            'type' => 'order.confirmed',
+            'title' => 'Đơn của Nguyễn Văn A',
+            'body' => '0901234567 · 12 Nguyễn Trãi · giá thu 15000000',
+            'target_type' => 'order',
+            'target_id' => 'order-1',
+            'data' => [
+                'customer_name' => 'Nguyễn Văn A',
+                'phone' => '0901234567',
+                'address' => '12 Nguyễn Trãi',
+                'collection_price' => 15000000,
+            ],
+        ]);
+
+        $payload = app(WebPushNotifier::class)->payload($notification);
+
+        self::assertSame([
+            'title' => 'CRM có cập nhật mới',
+            'body' => 'Mở CRM để xem chi tiết.',
+            'type' => 'order.confirmed',
+            'target_type' => 'order',
+            'target_id' => 'order-1',
+            'notification_id' => 'notification-1',
+        ], json_decode($payload, true, 512, JSON_THROW_ON_ERROR));
     }
 
     public function test_reservation_workflow_routes_notification_to_inventory_roles(): void

@@ -22,6 +22,12 @@ type Session = {
   device: Device
 }
 
+type SessionLoadResult =
+  | { status: 'authenticated'; session: Session }
+  | { status: 'pending'; device: Device }
+  | { status: 'needs-device' }
+  | { status: 'unavailable' }
+
 const deviceIdKey = 'crm.approved-device-id'
 const fingerprintKey = 'crm.device-fingerprint'
 
@@ -46,34 +52,70 @@ function App() {
 
   const deviceId = window.localStorage.getItem(deviceIdKey)
 
-  const refreshSession = useCallback(async () => {
+  const loadSession = useCallback(async (): Promise<SessionLoadResult> => {
     const response = await fetch('/api/me', {
       credentials: 'include',
       headers: deviceId ? { 'X-Device-Id': deviceId } : {},
     })
 
     if (response.ok) {
-      setSession(await response.json() as Session)
+      return { status: 'authenticated', session: await response.json() as Session }
+    }
+
+    if (response.status === 403) {
+      const pendingResponse = await fetch('/api/devices/current', { credentials: 'include' })
+      if (pendingResponse.ok) {
+        return { status: 'pending', device: (await pendingResponse.json() as { data: Device }).data }
+      }
+      return { status: 'needs-device' }
+    }
+
+    return { status: 'unavailable' }
+  }, [deviceId])
+
+  const refreshSession = useCallback(async (): Promise<void> => {
+    const result = await loadSession()
+    if (result.status === 'authenticated') {
+      setSession(result.session)
       setPendingDevice(null)
       setAuthenticatedWithoutDevice(false)
       return
     }
 
-    if (response.status === 403) {
+    if (result.status === 'pending' || result.status === 'needs-device') {
       setSession(null)
-      const pendingResponse = await fetch('/api/devices/current', { credentials: 'include' })
-      if (pendingResponse.ok) {
-        setPendingDevice((await pendingResponse.json() as { data: Device }).data)
-      } else {
-        setAuthenticatedWithoutDevice(true)
-      }
+      setPendingDevice(result.status === 'pending' ? result.device : null)
+      setAuthenticatedWithoutDevice(result.status === 'needs-device')
       setMessage('Thiết bị đang chờ Chủ duyệt.')
     }
-  }, [deviceId])
+  }, [loadSession])
 
   useEffect(() => {
-    refreshSession().finally(() => setLoading(false))
-  }, [refreshSession])
+    let active = true
+    void loadSession().then((result) => {
+      if (!active) return
+      if (result.status === 'authenticated') {
+        setSession(result.session)
+        setPendingDevice(null)
+        setAuthenticatedWithoutDevice(false)
+      } else if (result.status === 'pending') {
+        setSession(null)
+        setPendingDevice(result.device)
+        setAuthenticatedWithoutDevice(false)
+        setMessage('Thiết bị đang chờ Chủ duyệt.')
+      } else if (result.status === 'needs-device') {
+        setSession(null)
+        setPendingDevice(null)
+        setAuthenticatedWithoutDevice(true)
+        setMessage('Thiết bị đang chờ Chủ duyệt.')
+      }
+      setLoading(false)
+    }).catch(() => {
+      if (active) setLoading(false)
+    })
+
+    return () => { active = false }
+  }, [loadSession])
 
   const passkey = usePasskeyVerify({
     onSuccess: () => {
@@ -101,23 +143,32 @@ function App() {
     setMessage('Đã gửi yêu cầu. Chờ Chủ duyệt máy này.')
   }
 
-  const loadDevices = useCallback(async (): Promise<void> => {
+  const loadDevices = useCallback(async (): Promise<Device[] | null> => {
     const response = await fetch('/api/devices', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
-    if (response.ok) setDevices((await response.json() as { data: Device[] }).data)
+    if (!response.ok) return null
+    return (await response.json() as { data: Device[] }).data
   }, [deviceId])
 
   async function approveDevice(id: number): Promise<void> {
     await fetch(`/api/devices/${id}/approve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
-    await loadDevices()
+    const nextDevices = await loadDevices()
+    if (nextDevices) setDevices(nextDevices)
   }
 
   async function revokeDevice(id: number): Promise<void> {
     await fetch(`/api/devices/${id}/revoke`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
-    await loadDevices()
+    const nextDevices = await loadDevices()
+    if (nextDevices) setDevices(nextDevices)
   }
 
   useEffect(() => {
-    if (session?.role === 'OWNER') loadDevices()
+    if (session?.role !== 'OWNER') return
+    let active = true
+    void loadDevices().then((nextDevices) => {
+      if (active && nextDevices) setDevices(nextDevices)
+    })
+
+    return () => { active = false }
   }, [loadDevices, session?.role])
 
   if (loading) return <main className="loading-screen">Đang mở Kho…</main>

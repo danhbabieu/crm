@@ -17,13 +17,30 @@ export function FinancePanel({ deviceId, role }: FinancePanelProps) {
   const [pending, setPending] = useState<PendingFinance | null>(null)
   const [message, setMessage] = useState('')
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const loadPending = useCallback(async (): Promise<PendingFinance> => {
     const response = await fetch('/api/finance/pending', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
-    if (response.ok) setPending((await response.json() as { data: PendingFinance }).data)
-    else setMessage('Không thể tải tiền chờ nhập quỹ.')
+    if (!response.ok) throw new Error('Không thể tải tiền chờ nhập quỹ.')
+    return (await response.json() as { data: PendingFinance }).data
   }, [deviceId])
 
-  useEffect(() => { refresh() }, [refresh])
+  const refresh = useCallback(async (): Promise<void> => {
+    try {
+      setPending(await loadPending())
+    } catch {
+      setMessage('Không thể tải tiền chờ nhập quỹ.')
+    }
+  }, [loadPending])
+
+  useEffect(() => {
+    let active = true
+    void loadPending().then((data) => {
+      if (active) setPending(data)
+    }).catch(() => {
+      if (active) setMessage('Không thể tải tiền chờ nhập quỹ.')
+    })
+
+    return () => { active = false }
+  }, [loadPending])
 
   async function fund(orderId: number): Promise<void> {
     const response = await fetch(`/api/orders/${orderId}/fund`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })

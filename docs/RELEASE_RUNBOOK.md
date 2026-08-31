@@ -2,6 +2,35 @@
 
 Tài liệu này dành cho môi trường nội bộ có Docker Compose. Không commit file `.env`, VAPID private key, database dump hoặc media backup.
 
+## Điều kiện UAT bắt buộc
+
+- PostgreSQL thật, không dùng SQLite cho UAT.
+- Object storage S3-compatible private; bucket không public và không bật directory listing.
+- HTTPS thật trên một domain ổn định, không dùng HTTP LAN cho WebAuthn/Web Push.
+- `APP_URL` phải khớp origin người dùng mở trên iPhone. `config/passkeys.php` lấy RP ID từ host của `APP_URL` và allowed origin từ chính URL đó.
+- Cấp `PASSKEYS_USER_HANDLE_SECRET` ổn định qua secret manager; không đổi giữa các lần deploy.
+- Chỉ bật `WEB_PUSH_ENABLED=true` sau khi đã cấp đúng cặp VAPID và test trên PWA đã cài.
+- Dùng `backend/.env.uat.example` làm danh sách biến; copy thành file env được bảo vệ ngoài Git và điền secret bằng secret manager.
+- Bootstrap Chủ bằng `OWNER_BOOTSTRAP_NAME`/`OWNER_BOOTSTRAP_EMAIL`, chạy `DatabaseSeeder`, sau đó đăng ký passkey trên domain HTTPS và duyệt device theo checklist.
+
+## Docker chưa có trên máy phát triển
+
+Docker CLI không có là blocker của môi trường, không phải lỗi code. Cài Docker Desktop bằng quyền quản trị theo chính sách máy, hoặc dùng staging server đã có Docker/PostgreSQL/private object storage/HTTPS. Không cài phần mềm hệ thống tự động từ repository.
+
+Kiểm tra trước khi chạy:
+
+```sh
+cd /Users/imac24-2125d/Developer/crm
+scripts/uat-checks.sh
+```
+
+Chạy migration fresh chỉ trên database UAT disposable và phải xác nhận rõ:
+
+```sh
+cd /Users/imac24-2125d/Developer/crm
+ALLOW_DESTRUCTIVE_UAT=1 scripts/uat-checks.sh --fresh
+```
+
 ## Triển khai
 
 ```sh
@@ -15,9 +44,11 @@ cp backend/.env.example backend/.env
 docker compose build
 docker compose up -d postgres
 docker compose run --rm backend php artisan migrate --force
-docker compose run --rm backend php artisan db:seed --class=RolePermissionSeeder --force
+docker compose run --rm backend php artisan db:seed --class=DatabaseSeeder --force
 docker compose up -d backend frontend
 ```
+
+Các lệnh Compose hiện tại là dev smoke HTTP (`localhost:8000`/`localhost:5173`), không phải endpoint UAT công khai. Khi chạy UAT, đặt reverse proxy/TLS trên staging server để phục vụ frontend và proxy `/api` về backend cùng một HTTPS origin; không expose trực tiếp port nội bộ ra Internet. Chỉ thay `APP_URL`, database, storage và VAPID trong env staging, không sửa nghiệp vụ để né yêu cầu origin.
 
 Kiểm tra log và các endpoint authenticated bằng iPhone đã được duyệt trước khi bàn giao.
 

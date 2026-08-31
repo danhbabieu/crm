@@ -23,13 +23,30 @@ export function NotificationPanel({ deviceId }: NotificationPanelProps) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [message, setMessage] = useState('')
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const loadNotifications = useCallback(async (): Promise<AppNotification[]> => {
     const response = await fetch('/api/notifications', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
-    if (response.ok) setNotifications((await response.json() as { data: AppNotification[] }).data)
-    else setMessage('Không thể tải thông báo.')
+    if (!response.ok) throw new Error('Không thể tải thông báo.')
+    return (await response.json() as { data: AppNotification[] }).data
   }, [deviceId])
 
-  useEffect(() => { refresh() }, [refresh])
+  const refresh = useCallback(async (): Promise<void> => {
+    try {
+      setNotifications(await loadNotifications())
+    } catch {
+      setMessage('Không thể tải thông báo.')
+    }
+  }, [loadNotifications])
+
+  useEffect(() => {
+    let active = true
+    void loadNotifications().then((data) => {
+      if (active) setNotifications(data)
+    }).catch(() => {
+      if (active) setMessage('Không thể tải thông báo.')
+    })
+
+    return () => { active = false }
+  }, [loadNotifications])
 
   async function markRead(notification: AppNotification): Promise<void> {
     if (notification.read_at) return
