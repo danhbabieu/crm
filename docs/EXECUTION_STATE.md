@@ -1,7 +1,7 @@
 # EXECUTION STATE
 
-CURRENT_PHASE: P1
-STATUS: P1_COMPLETE_TESTS_GREEN
+CURRENT_PHASE: P8
+STATUS: P8_COMPLETE_TESTS_GREEN
 
 COMPLETED:
 - Product requirements consolidated
@@ -52,6 +52,11 @@ COMPLETED:
 - Bulk owner handover calculates its official total on the server, prevents duplicate/ineligible entries, rejects accountant approval and preserves owner receipt history
 - Finance permission split added: seller view only, accountant manage, owner approval; mobile task panel shows scoped totals and accountant fund actions
 - P7 PHPUnit coverage added for role-scoped pending totals, server-calculated fund entry and owner handover approval
+- In-app notification model/API added with per-user read state and server-side ownership checks
+- Web Push subscription registration is private, replaceable per endpoint and opt-in through VAPID configuration; push payloads contain only notification metadata needed by the service worker
+- Notification router is wired to reservation, order confirmation, delivery, fund, owner handover, return, maintenance and device approval/revocation workflows
+- PWA notification tab, user-triggered push permission flow, authenticated subscription registration and service-worker deep links added
+- P8 PHPUnit coverage added for notification recipient scoping, read ownership, subscription rotation and reservation routing
 
 IN_PROGRESS:
 - None
@@ -59,10 +64,11 @@ IN_PROGRESS:
 BLOCKERS:
 - Docker CLI chưa có trên máy phát triển nên chưa chạy được `docker compose config/up` cục bộ; Compose/CI files đã được tạo và CI khai báo PostgreSQL service.
 - WebAuthn ceremony thực tế cần HTTPS/origin hợp lệ và thiết bị iPhone để nghiệm thu UAT; package server/client đã được tích hợp.
+- Web Push production delivery requires HTTPS and deployment-provided VAPID keys; local `.env.example` keeps delivery disabled by default.
 
 NEXT:
-1. P8 — thông báo in-app, deep-link và Web Push subscription.
-2. Chạy UAT WebAuthn trên origin HTTPS và iPhone đã đăng ký.
+1. P9 — hardening, CI/typecheck, backup/restore runbook and final acceptance audit.
+2. Chạy UAT WebAuthn/Web Push trên origin HTTPS và iPhone đã đăng ký.
 3. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL.
 
 RULE:

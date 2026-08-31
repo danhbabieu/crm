@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class DeviceApprovalService
 {
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly NotificationRouter $notifications,
+    ) {}
 
     public function approve(ApprovedDevice $device, User $actor): ApprovedDevice
     {
@@ -39,6 +42,7 @@ class DeviceApprovalService
                     $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $oldDevice->getKey(), [
                         'reason' => 'replaced_by_new_device',
                     ]);
+                    $this->notifications->deviceRevoked($oldDevice->fresh(['user']));
                 });
 
             $device->update([
@@ -51,6 +55,7 @@ class DeviceApprovalService
 
             DB::table('sessions')->where('user_id', $device->user_id)->delete();
             $this->auditLogger->record($actor, 'device.approved', 'approved_device', $device->getKey());
+            $this->notifications->deviceApproved($device->fresh(['user']));
 
             return $device->fresh();
         });
@@ -75,6 +80,7 @@ class DeviceApprovalService
 
             DB::table('sessions')->where('user_id', $device->user_id)->delete();
             $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $device->getKey());
+            $this->notifications->deviceRevoked($device->fresh(['user']));
 
             return $device->fresh();
         });

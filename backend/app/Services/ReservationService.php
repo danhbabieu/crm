@@ -13,7 +13,10 @@ use Illuminate\Support\Str;
 
 class ReservationService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationRouter $notifications,
+    ) {}
 
     public function reserve(Product $product, User $actor): Reservation
     {
@@ -34,6 +37,7 @@ class ReservationService
             ]);
             $product->update(['status' => ProductStatus::Reserved, 'seller_id' => $actor->id]);
             $this->audit->record($actor, 'product.reserved', 'product', $product->id, ['reservation_id' => $reservation->id]);
+            $this->notifications->reservationCreated($reservation->fresh(['product', 'user']));
 
             return $reservation->fresh(['product', 'user']);
         });

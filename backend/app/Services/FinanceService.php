@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class FinanceService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationRouter $notifications,
+    ) {}
 
     /** @return array{orders: array<int, array<string, mixed>>, total: int, by_seller: array<int, array<string, mixed>>} */
     public function pending(User $actor): array
@@ -41,6 +44,7 @@ class FinanceService
             $entry = $order->fundEntry()->create(['received_by_id' => $actor->id, 'amount' => $amount, 'status' => FundStatus::InFund, 'entered_at' => now()]);
             $order->update(['status' => OrderStatus::InFund]);
             $this->audit->record($actor, 'order.funded', 'order', $order->id, ['amount' => $amount, 'receipt_id' => $receipt->id]);
+            $this->notifications->orderFunded($order->fresh(['seller']), $actor);
 
             return $entry->fresh(['order']);
         });
@@ -58,6 +62,7 @@ class FinanceService
             $handover = OwnerHandover::create(['created_by_id' => $actor->id, 'status' => 'PENDING', 'total_amount' => $total]);
             $entries->each(fn (FundEntry $entry) => OwnerHandoverItem::create(['owner_handover_id' => $handover->id, 'fund_entry_id' => $entry->id]));
             $this->audit->record($actor, 'owner_handover.created', 'owner_handover', $handover->id, ['total_amount' => $total]);
+            $this->notifications->handoverCreated($handover->fresh(['createdBy']), $actor);
 
             return $handover->fresh(['items.fundEntry.order']);
         });
@@ -72,6 +77,7 @@ class FinanceService
             $handover->update(['status' => 'OWNER_RECEIVED', 'received_by_id' => $actor->id, 'received_at' => now()]);
             $handover->items->each(fn (OwnerHandoverItem $item) => $item->fundEntry->order()->update(['status' => OrderStatus::OwnerReceived]));
             $this->audit->record($actor, 'owner_handover.received', 'owner_handover', $handover->id);
+            $this->notifications->handoverReceived($handover->fresh(['createdBy']));
 
             return $handover->fresh(['items.fundEntry.order']);
         });

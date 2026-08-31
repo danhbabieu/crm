@@ -7,8 +7,10 @@ use App\Http\Controllers\Api\FinanceController;
 use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\UserController;
@@ -65,6 +67,10 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::get('/deliveries/{delivery}', [DeliveryController::class, 'show'])->middleware('permission:delivery.view');
     Route::post('/deliveries/{delivery}/transition', [DeliveryController::class, 'transition'])->middleware('permission:delivery.manage');
     Route::post('/products/{product}/relist', [ReturnController::class, 'relist'])->middleware('permission:inventory.view');
+    Route::get('/notifications', [NotificationController::class, 'index'])->middleware('permission:notifications.view');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->middleware('permission:notifications.view');
+    Route::get('/push/public-key', [NotificationController::class, 'pushConfig'])->middleware('permission:notifications.view');
+    Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('permission:notifications.view');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])

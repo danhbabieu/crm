@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class DeliveryService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationRouter $notifications,
+    ) {}
 
     /** @param array<string, mixed> $attributes */
     public function create(Order $order, User $actor, array $attributes): Delivery
@@ -30,8 +33,10 @@ class DeliveryService
             'cod_amount' => $attributes['cod_amount'] ?? 0,
         ]);
         $this->audit->record($actor, 'delivery.created', 'delivery', $delivery->id, ['order_id' => $order->id]);
+        $delivery = $delivery->fresh(['order.seller', 'assignedTo']);
+        $this->notifications->deliveryUpdated($delivery, $actor);
 
-        return $delivery->fresh(['order', 'assignedTo']);
+        return $delivery;
     }
 
     public function transition(Delivery $delivery, User $actor, DeliveryStatus $next): Delivery
@@ -64,12 +69,15 @@ class DeliveryService
                 $delivery->order->update(['status' => OrderStatus::Returned]);
                 foreach ($delivery->order->items as $item) {
                     $item->product()->update(['status' => ProductStatus::Returned]);
-                    ReturnEvent::create(['order_id' => $delivery->order_id, 'product_id' => $item->product_id, 'actor_id' => $actor->id, 'occurred_at' => now()]);
+                    $returnEvent = ReturnEvent::create(['order_id' => $delivery->order_id, 'product_id' => $item->product_id, 'actor_id' => $actor->id, 'occurred_at' => now()]);
+                    $this->notifications->returnCreated($returnEvent);
                 }
             }
             $this->audit->record($actor, "delivery.{$next->value}", 'delivery', $delivery->id, ['from' => $from, 'to' => $next->value]);
+            $delivery = $delivery->fresh(['order.seller', 'assignedTo', 'order.items.product']);
+            $this->notifications->deliveryUpdated($delivery, $actor);
 
-            return $delivery->fresh(['order.items.product', 'assignedTo']);
+            return $delivery;
         });
     }
 

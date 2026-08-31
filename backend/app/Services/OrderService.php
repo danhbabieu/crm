@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\DB;
 
 class OrderService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly NotificationRouter $notifications,
+    ) {}
 
     /** @param array{customer_id: int, address_id?: int|null, items: array<int, array{product_id: int, sale_price: int}>} $attributes */
     public function create(User $actor, array $attributes): Order
@@ -53,6 +56,7 @@ class OrderService
                 $product->update(['status' => ProductStatus::Confirmed]);
             }
             $this->audit->record($actor, 'order.created', 'order', $order->id, ['item_count' => count($attributes['items'])]);
+            $this->notifications->orderConfirmed($order->fresh(['items', 'seller']));
 
             return $order->fresh(['items', 'customer', 'seller']);
         });

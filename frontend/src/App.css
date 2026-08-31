@@ -72,6 +72,18 @@
 .finance-group small, .finance-order small { color: #849087; font-size: 11px; }
 .finance-group strong, .finance-order strong { color: #174c3a; font-size: 13px; }
 .finance-orders { display: grid; gap: 8px; margin-top: 8px; }
+.notification-panel { display: grid; gap: 14px; margin-top: 26px; }
+.notification-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notification-header h2 { margin: 6px 0 0; color: #23362c; font-size: 25px; }
+.push-setup { display: grid; gap: 8px; padding: 14px; border-radius: 17px; background: #e5f0e9; }
+.notification-list { display: grid; gap: 8px; }
+.notification-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px; border: 1px solid #e2eae4; border-radius: 16px; color: inherit; text-decoration: none; background: #fff; }
+.notification-card.unread { border-color: #9dc4ad; box-shadow: 0 5px 16px #173b2410; }
+.notification-card div { display: grid; gap: 4px; min-width: 0; }
+.notification-card strong { color: #26372e; font-size: 14px; }
+.notification-card p { margin: 0; color: #65746b; font-size: 13px; line-height: 1.45; }
+.notification-card small { color: #8a968e; font-size: 10px; }
+.notification-card > span { color: #174c3a; font-size: 25px; }
 .approval-card { margin-top: 16px; padding: 20px; border: 1px solid #dce5df; border-radius: 22px; background: #fff; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .count-badge { display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 999px; color: #174c3a; background: #e5f0e9; font-size: 12px; font-weight: 800; }

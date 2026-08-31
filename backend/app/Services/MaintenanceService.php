@@ -15,6 +15,7 @@ class MaintenanceService
     public function __construct(
         private readonly MediaPipeline $mediaPipeline,
         private readonly AuditLogger $audit,
+        private readonly NotificationRouter $notifications,
     ) {}
 
     /** @return array{product: Product, event: MaintenanceEvent} */
@@ -42,6 +43,7 @@ class MaintenanceService
                 'media_id' => $media->id,
                 'assignee_id' => $assigneeId,
             ]);
+            $this->notifications->maintenanceCompleted($event->fresh(['assignee']), $actor);
 
             return [
                 'product' => $product->fresh(),
@@ -73,6 +75,7 @@ class MaintenanceService
                 'maintenance_event_id' => $event->id,
                 'assignee_id' => $assigneeId,
             ]);
+            $this->notifications->maintenanceCompleted($event->fresh(['assignee']), $actor);
 
             return ['product' => $product->fresh(), 'event' => $event->fresh()];
         });
