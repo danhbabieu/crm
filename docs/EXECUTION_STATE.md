@@ -1,7 +1,7 @@
 # EXECUTION STATE
 
 CURRENT_PHASE: P9
-STATUS: READY_FOR_UAT
+STATUS: READY_FOR_STAGING_UAT
 
 COMPLETED:
 - Product requirements consolidated
@@ -62,7 +62,10 @@ COMPLETED:
 - PWA install metadata completed with Vietnamese document language, standalone manifest icons, Apple touch icon and push-capable service worker
 - CI now runs backend dependency audit, Pint check, frontend lint, typecheck and production build
 - Release runbook added for HTTPS deployment, private media handling, PostgreSQL backup/restore and controlled recovery
-- Full backend acceptance suite is green: 45 tests and 238 assertions; frontend typecheck and production build are green; dependency audits report no known vulnerabilities
+- Full backend acceptance suite is green: 49 tests and 263 assertions; frontend lint/typecheck/production build are green; dependency audits report no known vulnerabilities
+- Dedicated idempotent `UatSeeder` adds five test users, 15 representative products, fake customers/addresses and delivery/finance order scenarios without changing production bootstrap seed
+- Disposable SQLite migration/seed and 390 × 844 unauthenticated mobile browser smoke completed locally; authenticated iPhone screens remain staging UAT work because no auth bypass was added
+- Local results, staging checklist and non-developer iPhone UAT guide added
 
 IN_PROGRESS:
 - None
@@ -74,8 +77,7 @@ BLOCKERS:
 - UAT preparation adds a privacy-safe Web Push boundary, owner bootstrap configuration, an iPhone-operable checklist and `scripts/uat-checks.sh`; actual PostgreSQL/private S3/HTTPS/WebAuthn/Web Push still require staging infrastructure.
 
 NEXT:
-1. Chạy UAT WebAuthn/Web Push trên origin HTTPS và iPhone đã đăng ký.
-2. Khi Docker khả dụng, chạy Compose smoke test với PostgreSQL và thực hiện backup/restore diễn tập theo runbook.
+1. Cấp staging HTTPS/PostgreSQL/private S3/VAPID/WebAuthn configuration, rồi chạy `docs/IPHONE_UAT.md` trên iPhone thật.
 
 RULE:
 Không chuyển phase nếu test hiện tại chưa xanh.

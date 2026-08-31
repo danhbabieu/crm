@@ -13,6 +13,14 @@ Tài liệu này dành cho môi trường nội bộ có Docker Compose. Không 
 - Dùng `backend/.env.uat.example` làm danh sách biến; copy thành file env được bảo vệ ngoài Git và điền secret bằng secret manager.
 - Bootstrap Chủ bằng `OWNER_BOOTSTRAP_NAME`/`OWNER_BOOTSTRAP_EMAIL`, chạy `DatabaseSeeder`, sau đó đăng ký passkey trên domain HTTPS và duyệt device theo checklist.
 
+Chỉ trên database UAT riêng, seed bộ dữ liệu giả representative bằng:
+
+```sh
+docker compose run --rm backend php artisan db:seed --class=Database\\Seeders\\UatSeeder --force
+```
+
+Seeder này tạo 5 vai trò thử nghiệm, 15 sản phẩm, khách/địa chỉ giả và các đơn ở trạng thái giao/tiền khác nhau. Không chạy `UatSeeder` trên production.
+
 ## Docker chưa có trên máy phát triển
 
 Docker CLI không có là blocker của môi trường, không phải lỗi code. Cài Docker Desktop bằng quyền quản trị theo chính sách máy, hoặc dùng staging server đã có Docker/PostgreSQL/private object storage/HTTPS. Không cài phần mềm hệ thống tự động từ repository.
