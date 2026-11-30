@@ -52,13 +52,17 @@ class DeviceController extends Controller
 
     public function current(Request $request): JsonResponse
     {
-        $device = $request->user()->approvedDevices()->latest()->first();
+        abort_unless($request->user()->is_active, 403);
+        $fingerprint = $request->header('X-Device-Fingerprint');
+        $device = is_string($fingerprint) && $fingerprint !== '' && strlen($fingerprint) <= 255
+            ? $request->user()->approvedDevices()->where('fingerprint_hash', hash_hmac('sha256', $fingerprint, (string) config('app.key')))->first()
+            : null;
 
         if (! $device) {
             return response()->json(['message' => 'Chưa có thiết bị đăng ký.'], JsonResponse::HTTP_NOT_FOUND);
         }
 
-        return response()->json(['data' => $device]);
+        return response()->json(['data' => $device->only(['id', 'name', 'platform', 'status'])])->header('Cache-Control', 'private, no-store');
     }
 
     public function approve(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse

@@ -27,6 +27,7 @@ type SessionLoadResult =
   | { status: 'authenticated'; session: Session }
   | { status: 'pending'; device: Device }
   | { status: 'needs-device' }
+  | { status: 'revoked' }
   | { status: 'unavailable' }
 
 const deviceIdKey = 'crm.approved-device-id'
@@ -55,7 +56,7 @@ function App() {
 
   const loadSession = useCallback(async (): Promise<SessionLoadResult> => {
     const response = await apiFetch('/api/me', {
-      credentials: 'include',
+      credentials: 'include', cache: 'no-store',
       headers: deviceId ? { 'X-Device-Id': deviceId } : {},
     })
 
@@ -64,59 +65,49 @@ function App() {
     }
 
     if (response.status === 403) {
-      const pendingResponse = await apiFetch('/api/devices/current', { credentials: 'include' })
-      if (pendingResponse.ok) {
-        return { status: 'pending', device: (await pendingResponse.json() as { data: Device }).data }
-      }
-      return { status: 'needs-device' }
+      const fingerprint = window.localStorage.getItem(fingerprintKey)
+      if (!fingerprint) return { status: 'needs-device' }
+      const current = await apiFetch('/api/devices/current', {
+        headers: { 'X-Device-Fingerprint': fingerprint }, cache: 'no-store',
+      })
+      if (current.status === 404) return { status: 'needs-device' }
+      if (!current.ok) return { status: 'unavailable' }
+      const { data: device } = await current.json() as { data: Device }
+      if (device.status === 'PENDING') return { status: 'pending', device }
+      if (device.status === 'REVOKED') return { status: 'revoked' }
+      const verified = await apiFetch('/api/me', { headers: { 'X-Device-Id': String(device.id) }, cache: 'no-store' })
+      if (!verified.ok) return { status: 'unavailable' }
+      window.localStorage.setItem(deviceIdKey, String(device.id))
+      return { status: 'authenticated', session: await verified.json() as Session }
     }
 
     return { status: 'unavailable' }
   }, [deviceId])
 
-  const refreshSession = useCallback(async (): Promise<void> => {
-    const result = await loadSession()
-    if (result.status === 'authenticated') {
-      setSession(result.session)
-      setPendingDevice(null)
-      setAuthenticatedWithoutDevice(false)
-      return
+  const showSession = useCallback((result: SessionLoadResult) => {
+    setSession(result.status === 'authenticated' ? result.session : null)
+    setPendingDevice(result.status === 'pending' ? result.device : null)
+    setAuthenticatedWithoutDevice(result.status === 'needs-device')
+    const notices = {
+      authenticated: '', unavailable: '', pending: 'Thiết bị đang chờ Chủ duyệt.',
+      'needs-device': 'Trình duyệt này chưa có đăng ký thiết bị.',
+      revoked: 'Đăng ký của trình duyệt này đã bị thu hồi.',
     }
+    setMessage(notices[result.status])
+    setLoading(false)
+  }, [])
 
-    if (result.status === 'pending' || result.status === 'needs-device') {
-      setSession(null)
-      setPendingDevice(result.status === 'pending' ? result.device : null)
-      setAuthenticatedWithoutDevice(result.status === 'needs-device')
-      setMessage('Thiết bị đang chờ Chủ duyệt.')
-    }
-  }, [loadSession])
+  const refreshSession = useCallback(async () => {
+    try { showSession(await loadSession()) }
+    catch { setMessage('Không kết nối được. Vui lòng thử lại.') }
+  }, [loadSession, showSession])
 
   useEffect(() => {
     let active = true
-    void loadSession().then((result) => {
-      if (!active) return
-      if (result.status === 'authenticated') {
-        setSession(result.session)
-        setPendingDevice(null)
-        setAuthenticatedWithoutDevice(false)
-      } else if (result.status === 'pending') {
-        setSession(null)
-        setPendingDevice(result.device)
-        setAuthenticatedWithoutDevice(false)
-        setMessage('Thiết bị đang chờ Chủ duyệt.')
-      } else if (result.status === 'needs-device') {
-        setSession(null)
-        setPendingDevice(null)
-        setAuthenticatedWithoutDevice(true)
-        setMessage('Thiết bị đang chờ Chủ duyệt.')
-      }
-      setLoading(false)
-    }).catch(() => {
-      if (active) setLoading(false)
-    })
-
+    void loadSession().then(result => { if (active) showSession(result) })
+      .catch(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [loadSession])
+  }, [loadSession, showSession])
 
   const passkey = usePasskeyVerify({
     onSuccess: () => {

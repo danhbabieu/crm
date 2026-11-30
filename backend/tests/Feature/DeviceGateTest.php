@@ -82,6 +82,20 @@ class DeviceGateTest extends TestCase
         $this->actingAs($employee)->withHeader('X-Device-Id', (string) $oldDevice->id)->getJson('/api/me')->assertForbidden();
     }
 
+    public function test_current_device_matches_this_browser_instead_of_latest_device(): void
+    {
+        $user = $this->user(RoleKey::Owner);
+        $device = ApprovedDevice::factory()->for($user)->create([
+            'fingerprint_hash' => hash_hmac('sha256', 'safari-secret', (string) config('app.key')),
+            'status' => DeviceStatus::Active,
+        ]);
+        ApprovedDevice::factory()->for($user)->create(['created_at' => now()->addMinute()]);
+        $this->actingAs($user)->getJson('/api/devices/current')->assertNotFound();
+        $this->withHeader('X-Device-Fingerprint', 'safari-secret')->getJson('/api/devices/current')
+            ->assertOk()->assertJsonPath('data.id', $device->id)->assertJsonPath('data.status', 'ACTIVE');
+        $this->actingAs($this->user(RoleKey::Seller))->getJson('/api/devices/current')->assertNotFound();
+    }
+
     private function user(RoleKey $role, bool $isActive = true): User
     {
         return User::factory()->create([
