@@ -13,6 +13,8 @@ return [
     |
     */
 
+    'spa_entry' => env('CRM_SPA_ENTRY', base_path('../frontend/dist/index.html')),
+
     'name' => env('APP_NAME', 'Laravel'),
 
     /*

@@ -33,7 +33,7 @@ class MediaPipelineTest extends TestCase
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
         $response = $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -61,7 +61,7 @@ class MediaPipelineTest extends TestCase
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
         $response = $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -91,7 +91,7 @@ class MediaPipelineTest extends TestCase
         $heic = UploadedFile::fake()->createWithContent('clock.heic', base64_decode($this->heicFixture()));
 
         $response = $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -107,7 +107,7 @@ class MediaPipelineTest extends TestCase
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
         $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -125,7 +125,7 @@ class MediaPipelineTest extends TestCase
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
         $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -141,7 +141,7 @@ class MediaPipelineTest extends TestCase
         $user = $this->user(RoleKey::Seller);
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
         $upload = $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -151,7 +151,7 @@ class MediaPipelineTest extends TestCase
 
         $mediaId = (string) $upload->json('data.id');
         $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->get("/api/media/{$mediaId}?variant=thumbnail")
             ->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg')
@@ -163,7 +163,7 @@ class MediaPipelineTest extends TestCase
         $owner = $this->user(RoleKey::Owner);
         $ownerDevice = ApprovedDevice::factory()->for($owner)->create(['status' => DeviceStatus::Active]);
         $this->actingAs($owner)
-            ->withHeader('X-Device-Id', (string) $ownerDevice->id)
+            ->withDevice($ownerDevice)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => $this->mediaEntityId(),
@@ -177,7 +177,7 @@ class MediaPipelineTest extends TestCase
         $blockedDevice = ApprovedDevice::factory()->for($blocked)->create(['status' => DeviceStatus::Active]);
 
         $this->actingAs($blocked)
-            ->withHeader('X-Device-Id', (string) $blockedDevice->id)
+            ->withDevice($blockedDevice)
             ->getJson("/api/media/{$mediaId}")
             ->assertForbidden();
 

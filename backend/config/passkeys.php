@@ -101,7 +101,7 @@ return [
     |
     */
 
-    'throttle' => 'throttle:6,1',
+    'throttle' => 'throttle:passkey-ceremony',
 
     /*
     |--------------------------------------------------------------------------

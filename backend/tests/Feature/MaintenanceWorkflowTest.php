@@ -34,7 +34,7 @@ class MaintenanceWorkflowTest extends TestCase
         $product = Product::factory()->create();
 
         $response = $this->actingAs($actor)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post("/api/products/{$product->id}/maintenance/body", [
                 'assignee_id' => $assignee->id,
                 'image' => UploadedFile::fake()->image('after-spa.jpg', 640, 480),
@@ -58,7 +58,7 @@ class MaintenanceWorkflowTest extends TestCase
         $product = Product::factory()->create();
 
         $this->actingAs($actor)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->post('/api/media', [
                 'entity_type' => 'product',
                 'entity_id' => (string) $product->id,
@@ -67,7 +67,7 @@ class MaintenanceWorkflowTest extends TestCase
             ->assertCreated();
 
         $this->actingAs($actor)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson("/api/products/{$product->id}/maintenance/body", ['media_id' => 1])
             ->assertUnprocessable();
 
@@ -82,7 +82,7 @@ class MaintenanceWorkflowTest extends TestCase
         $product = Product::factory()->create();
 
         $this->actingAs($actor)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson("/api/products/{$product->id}/maintenance/movement", [
                 'notes' => 'Đã vệ sinh máy',
             ])

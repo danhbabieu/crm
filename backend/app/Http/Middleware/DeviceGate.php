@@ -2,8 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\DeviceStatus;
-use App\Models\ApprovedDevice;
+use App\Services\DeviceAdmission;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,14 +18,9 @@ class DeviceGate
             return new JsonResponse(['message' => 'Tài khoản không hoạt động.'], Response::HTTP_FORBIDDEN);
         }
 
-        $deviceId = $request->header('X-Device-Id');
-        $device = $deviceId === null ? null : ApprovedDevice::query()
-            ->whereKey($deviceId)
-            ->where('user_id', $user->id)
-            ->where('status', DeviceStatus::Active)
-            ->first();
+        $device = $request->attributes->get('admitted_device') ?? DeviceAdmission::known($request);
 
-        if (! $device) {
+        if (! $device || (int) $device->user_id !== (int) $user->id) {
             return new JsonResponse(['message' => 'Thiết bị chưa được phê duyệt hoặc đã bị thu hồi.'], Response::HTTP_FORBIDDEN);
         }
 

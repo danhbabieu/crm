@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\UserController;
+use App\Services\IdleSessionClock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +32,7 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role?->key,
-            'permissions' => $user->role?->permissions->pluck('key')->values(),
+            'permissions' => $user->role?->permissions->pluck('key')->values() ?? [],
             'device' => $request->attributes->get('approved_device'),
         ]);
     });
@@ -73,6 +74,10 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->middleware('permission:notifications.view');
     Route::post('/devices/{approvedDevice}/approve', [DeviceController::class, 'approve'])
         ->middleware('permission:devices.approve');
+    Route::post('/devices/{approvedDevice}/restore', [DeviceController::class, 'restore'])
+        ->middleware('permission:devices.approve');
+    Route::patch('/users/{user}/phone', [UserController::class, 'updatePhone'])
+        ->middleware('permission:users.manage');
     Route::post('/devices/{approvedDevice}/revoke', [DeviceController::class, 'revoke'])
         ->middleware('permission:devices.revoke');
 
@@ -82,4 +87,24 @@ Route::middleware(['web', 'auth', 'device.gate'])->group(function (): void {
         ->middleware('permission:users.manage');
     Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
         ->middleware('permission:users.manage');
+});
+
+Route::middleware(['web', 'auth'])->prefix('session')->group(function (): void {
+    Route::get('/status', function (Request $request) {
+        $id = $request->session()->get('idle_session_id');
+
+        return response()->json(['id' => $id, 'remaining_ms' => IdleSessionClock::remaining($id)])
+            ->header('Cache-Control', 'no-store');
+    });
+
+    Route::post('/activity', function (Request $request) {
+        $data = $request->validate(['age_ms' => ['sometimes', 'integer', 'min:0', 'max:300000']]);
+        $id = $request->session()->get('idle_session_id');
+        abort_if($request->hasHeader('X-Idle-Session') && $request->header('X-Idle-Session') !== $id, 401);
+        IdleSessionClock::recordActivity($id, (int) ($data['age_ms'] ?? 0));
+        $remaining = IdleSessionClock::remaining($id);
+        abort_if($remaining === 0, 401);
+
+        return response()->json(['id' => $id, 'remaining_ms' => $remaining])->header('Cache-Control', 'no-store');
+    });
 });

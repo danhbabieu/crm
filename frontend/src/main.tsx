@@ -4,12 +4,14 @@ import './index.css'
 import App from './App.tsx'
 import { FirstOwnerSetup } from './FirstOwnerSetup'
 
-const invite = new URLSearchParams(location.hash.slice(1)).get('first-owner')
+const fragment = new URLSearchParams(location.hash.slice(1))
+const recovery = /^\/restore-owner\/[a-f0-9]{32}\/?$/.test(location.pathname)
+const invite = fragment.get(recovery ? 'restore-owner' : 'first-owner')
 if (invite) history.replaceState(null, '', location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {invite ? <FirstOwnerSetup invite={invite} /> : <App />}
+    {invite ? <FirstOwnerSetup invite={invite} recovery={recovery} /> : <App />}
   </StrictMode>,
 )
 

@@ -36,13 +36,13 @@ class OrderWorkflowTest extends TestCase
         $product = Product::factory()->create();
 
         $this->actingAs($sellerA)
-            ->withHeader('X-Device-Id', (string) $deviceA->id)
+            ->withDevice($deviceA)
             ->postJson("/api/products/{$product->id}/reserve")
             ->assertCreated()
             ->assertJsonPath('data.product.status', ProductStatus::Reserved->value);
 
         $this->actingAs($sellerB)
-            ->withHeader('X-Device-Id', (string) $deviceB->id)
+            ->withDevice($deviceB)
             ->postJson("/api/products/{$product->id}/reserve")
             ->assertUnprocessable();
     }
@@ -65,7 +65,7 @@ class OrderWorkflowTest extends TestCase
         ]);
 
         $response = $this->actingAs($seller)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/orders', [
                 'customer_id' => $customer->id,
                 'address_id' => $address->id,
@@ -94,7 +94,7 @@ class OrderWorkflowTest extends TestCase
         $owner = $this->user(RoleKey::Owner);
         $ownerDevice = $this->activeDevice($owner);
         $this->actingAs($owner)
-            ->withHeader('X-Device-Id', (string) $ownerDevice->id)
+            ->withDevice($ownerDevice)
             ->patchJson("/api/products/{$product->id}", ['collection_price' => 1400000])
             ->assertOk();
 
@@ -109,17 +109,17 @@ class OrderWorkflowTest extends TestCase
         $this->reserve($sellerA, $deviceA, $product);
         $order = $this->createOrder($sellerA, $deviceA, $product);
         $this->actingAs($sellerA)
-            ->withHeader('X-Device-Id', (string) $deviceA->id)
+            ->withDevice($deviceA)
             ->postJson("/api/orders/{$order->id}/sold")
             ->assertOk();
 
         $sellerB = $this->user(RoleKey::Seller);
         $deviceB = $this->activeDevice($sellerB);
-        $this->actingAs($sellerB)->withHeader('X-Device-Id', (string) $deviceB->id)->getJson("/api/orders/{$order->id}")->assertNotFound();
+        $this->actingAs($sellerB)->withDevice($deviceB)->getJson("/api/orders/{$order->id}")->assertNotFound();
 
         $accountant = $this->user(RoleKey::Accountant);
         $accountantDevice = $this->activeDevice($accountant);
-        $this->actingAs($accountant)->withHeader('X-Device-Id', (string) $accountantDevice->id)->getJson("/api/orders/{$order->id}")->assertOk();
+        $this->actingAs($accountant)->withDevice($accountantDevice)->getJson("/api/orders/{$order->id}")->assertOk();
     }
 
     public function test_seller_transfer_is_a_separate_audited_action(): void
@@ -134,7 +134,7 @@ class OrderWorkflowTest extends TestCase
         $order = $this->createOrder($sellerA, $deviceA, $product);
 
         $this->actingAs($owner)
-            ->withHeader('X-Device-Id', (string) $ownerDevice->id)
+            ->withDevice($ownerDevice)
             ->postJson("/api/orders/{$order->id}/seller", ['seller_id' => $sellerB->id])
             ->assertOk()
             ->assertJsonPath('data.seller_id', $sellerB->id);
@@ -144,14 +144,14 @@ class OrderWorkflowTest extends TestCase
 
     private function reserve(User $user, ApprovedDevice $device, Product $product): void
     {
-        $this->actingAs($user)->withHeader('X-Device-Id', (string) $device->id)->postJson("/api/products/{$product->id}/reserve")->assertCreated();
+        $this->actingAs($user)->withDevice($device)->postJson("/api/products/{$product->id}/reserve")->assertCreated();
     }
 
     private function createOrder(User $seller, ApprovedDevice $device, Product $product): Order
     {
         $customer = Customer::factory()->create();
 
-        return Order::query()->findOrFail($this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id)->postJson('/api/orders', [
+        return Order::query()->findOrFail($this->actingAs($seller)->withDevice($device)->postJson('/api/orders', [
             'customer_id' => $customer->id,
             'items' => [['product_id' => $product->id, 'sale_price' => 1500000]],
         ])->assertCreated()->json('data.id'));

@@ -81,3 +81,9 @@ NEXT:
 
 RULE:
 Không chuyển phase nếu test hiện tại chưa xanh.
+
+### 2026-12-01 — Đăng nhập và tiếp nhận máy nội bộ
+
+Bản local giữ mã thành viên, vai trò, passkey và lịch sử cũ. Cổng tiếp nhận mặc định mở. Chủ quản lý số điện thoại, khóa/mở thành viên, cấp lại quyền cho từng máy và đóng/mở cổng trong mục Quyền truy cập. Mỗi thành viên có một máy hoạt động. Máy được thay chỉ mất quyền khi việc cấp máy mới hoàn tất. Phiên hết hạn sau 5 phút kể từ thao tác cuối. Quy trình khôi phục máy Chủ và cấu hình webroot nằm trong DEPLOYMENT.md.
+
+Đã kiểm tra 70 bài backend trên MySQL/InnoDB tạm và 3 bài hành vi trình duyệt cho phiên nhàn rỗi. Chrome headless với hai hồ sơ độc lập và trình xác thực WebAuthn ảo đã thực hiện khôi phục Chủ, tiêu thụ liên kết một lần, xác nhận lại máy Chủ cũ bằng chính passkey và mã thiết bị cũ khi đang đóng cổng, đăng ký thành viên theo số điện thoại, duyệt máy, tạo passkey, đăng nhập khi cổng đóng, thu hồi và cấp lại quyền. Frontend lint, typecheck và build đã đạt. Cần nghiệm thu Safari, PWA và Face ID trên iPhone thật trước khi đóng tiếp nhận trên hosting.

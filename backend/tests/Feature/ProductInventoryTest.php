@@ -30,7 +30,7 @@ class ProductInventoryTest extends TestCase
         $sourceSeller = $this->user(RoleKey::Seller);
 
         $lot = $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/lots', [
                 'display_name' => '31/08/2026',
                 'internal_code' => 'LOT-310826',
@@ -41,7 +41,7 @@ class ProductInventoryTest extends TestCase
             ->json('data');
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/products', [
                 'lot_id' => $lot['id'],
                 'code' => 'DHW-001',
@@ -71,7 +71,7 @@ class ProductInventoryTest extends TestCase
         Product::factory()->create(['code' => 'DUP-001']);
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/products', [
                 'code' => 'DUP-001',
                 'name' => 'Sản phẩm trùng mã',
@@ -87,7 +87,7 @@ class ProductInventoryTest extends TestCase
         $product = Product::factory()->create();
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $accountantDevice->id)
+            ->withDevice($accountantDevice)
             ->patchJson("/api/products/{$product->id}", [
                 'purchase_price' => 1000000,
                 'collection_price' => 1500000,
@@ -97,14 +97,14 @@ class ProductInventoryTest extends TestCase
             ->assertJsonPath('data.collection_price', 1500000);
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $accountantDevice->id)
+            ->withDevice($accountantDevice)
             ->patchJson("/api/products/{$product->id}", ['purchase_price' => 1100000])
             ->assertForbidden();
 
         $owner = $this->user(RoleKey::Owner);
         $ownerDevice = $this->activeDevice($owner);
         $this->actingAs($owner)
-            ->withHeader('X-Device-Id', (string) $ownerDevice->id)
+            ->withDevice($ownerDevice)
             ->patchJson("/api/products/{$product->id}", ['purchase_price' => 1100000])
             ->assertOk()
             ->assertJsonPath('data.purchase_price', 1100000);
@@ -120,7 +120,7 @@ class ProductInventoryTest extends TestCase
         ]);
 
         $this->actingAs($seller)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->getJson("/api/products/{$product->id}")
             ->assertOk()
             ->assertJsonPath('data.collection_price', 1500000)
@@ -138,7 +138,7 @@ class ProductInventoryTest extends TestCase
         ]);
 
         $this->actingAs($viewer)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->getJson("/api/products/{$product->id}")
             ->assertOk()
             ->assertJsonPath('data.reserved_by.id', $holder->id)
@@ -174,20 +174,20 @@ class ProductInventoryTest extends TestCase
         ]);
 
         $this->actingAs($sellerA)
-            ->withHeader('X-Device-Id', (string) $deviceA->id)
+            ->withDevice($deviceA)
             ->getJson('/api/products?q=clock-alpha')
             ->assertOk()
             ->assertJsonPath('data.0.code', 'CLOCK-ALPHA')
             ->assertJsonMissing(['code' => 'SOLD-B']);
 
         $this->actingAs($sellerA)
-            ->withHeader('X-Device-Id', (string) $deviceA->id)
+            ->withDevice($deviceA)
             ->getJson('/api/products?q=8%20CON')
             ->assertOk()
             ->assertJsonFragment(['code' => 'CLOCK-ALPHA']);
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $deviceAccountant->id)
+            ->withDevice($deviceAccountant)
             ->getJson('/api/products?q=da%20ban%20cua%20B')
             ->assertOk()
             ->assertJsonFragment(['code' => 'SOLD-B']);

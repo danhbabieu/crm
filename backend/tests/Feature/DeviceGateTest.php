@@ -31,7 +31,7 @@ class DeviceGateTest extends TestCase
         $user = $this->user(RoleKey::Seller);
         $device = ApprovedDevice::factory()->for($user)->create();
 
-        $this->actingAs($user)->withHeader('X-Device-Id', (string) $device->id)->getJson('/api/me')->assertForbidden();
+        $this->actingAs($user)->withDevice($device)->getJson('/api/me')->assertForbidden();
     }
 
     public function test_inactive_user_is_denied_even_with_active_device(): void
@@ -39,7 +39,7 @@ class DeviceGateTest extends TestCase
         $user = $this->user(RoleKey::Seller, false);
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
-        $this->actingAs($user)->withHeader('X-Device-Id', (string) $device->id)->getJson('/api/me')->assertForbidden();
+        $this->actingAs($user)->withDevice($device)->getJson('/api/me')->assertForbidden();
     }
 
     public function test_active_device_can_access_business_data(): void
@@ -48,7 +48,7 @@ class DeviceGateTest extends TestCase
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
         $this->actingAs($user)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->getJson('/api/me')
             ->assertOk()
             ->assertJsonPath('role', RoleKey::Seller->value);
@@ -59,7 +59,7 @@ class DeviceGateTest extends TestCase
         $user = $this->user(RoleKey::Seller);
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
 
-        $this->actingAs($user)->withHeader('X-Device-Id', (string) $device->id)->getJson('/api/devices')->assertForbidden();
+        $this->actingAs($user)->withDevice($device)->getJson('/api/devices')->assertForbidden();
     }
 
     public function test_owner_approval_revokes_previous_active_device(): void
@@ -71,7 +71,7 @@ class DeviceGateTest extends TestCase
         $newDevice = ApprovedDevice::factory()->for($employee)->create(['status' => DeviceStatus::Pending]);
 
         $this->actingAs($owner)
-            ->withHeader('X-Device-Id', (string) $ownerDevice->id)
+            ->withDevice($ownerDevice)
             ->postJson("/api/devices/{$newDevice->id}/approve")
             ->assertOk()
             ->assertJsonPath('data.status', DeviceStatus::Active->value);
@@ -79,7 +79,7 @@ class DeviceGateTest extends TestCase
         self::assertSame(DeviceStatus::Revoked, $oldDevice->fresh()->status);
         self::assertSame(DeviceStatus::Active, $newDevice->fresh()->status);
 
-        $this->actingAs($employee)->withHeader('X-Device-Id', (string) $oldDevice->id)->getJson('/api/me')->assertForbidden();
+        $this->actingAs($employee)->withDevice($oldDevice)->getJson('/api/me')->assertForbidden();
     }
 
     public function test_current_device_matches_this_browser_instead_of_latest_device(): void
@@ -92,7 +92,8 @@ class DeviceGateTest extends TestCase
         ApprovedDevice::factory()->for($user)->create(['created_at' => now()->addMinute()]);
         $this->actingAs($user)->getJson('/api/devices/current')->assertNotFound();
         $this->withHeader('X-Device-Fingerprint', 'safari-secret')->getJson('/api/devices/current')
-            ->assertOk()->assertJsonPath('data.id', $device->id)->assertJsonPath('data.status', 'ACTIVE');
+            ->assertOk()->assertCookie('crm_device', (string) $device->id)
+            ->assertJsonPath('data.id', $device->id)->assertJsonPath('data.status', 'ACTIVE');
         $this->actingAs($this->user(RoleKey::Seller))->getJson('/api/devices/current')->assertNotFound();
     }
 

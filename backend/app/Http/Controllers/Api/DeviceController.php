@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovedDevice;
 use App\Services\AuditLogger;
+use App\Services\DeviceAdmission;
 use App\Services\DeviceApprovalService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ class DeviceController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'data' => ApprovedDevice::query()->with('user:id,name,email')->latest()->get(),
+            'data' => ApprovedDevice::query()->with('user:id,name,phone,is_active')->latest()->get(),
         ]);
     }
 
@@ -34,12 +35,22 @@ class DeviceController extends Controller
         ]);
 
         $device = DB::transaction(function () use ($request, $validated, $auditLogger): ApprovedDevice {
+            abort_unless(DeviceAdmission::isOpen(lock: true), 404);
+            $member = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($member->is_active, 403);
+            $hash = hash_hmac('sha256', $validated['fingerprint'], (string) config('app.key'));
+            $existing = ApprovedDevice::where('fingerprint_hash', $hash)->first();
+            if ($existing) {
+                abort_unless($existing->user_id === $member->id && $existing->status !== DeviceStatus::Revoked, 403);
+
+                return $existing;
+            }
             $device = ApprovedDevice::create([
                 'user_id' => $request->user()->id,
                 'name' => $validated['name'],
                 'platform' => $validated['platform'],
                 'status' => DeviceStatus::Pending,
-                'fingerprint_hash' => hash_hmac('sha256', $validated['fingerprint'], (string) config('app.key')),
+                'fingerprint_hash' => $hash,
             ]);
 
             $auditLogger->record($request->user(), 'device.requested', 'approved_device', $device->getKey());
@@ -62,12 +73,23 @@ class DeviceController extends Controller
             return response()->json(['message' => 'Chưa có thiết bị đăng ký.'], JsonResponse::HTTP_NOT_FOUND);
         }
 
+        if ($device->status === DeviceStatus::Active && DeviceAdmission::isOpen()) {
+            DeviceAdmission::remember($device);
+        }
+
         return response()->json(['data' => $device->only(['id', 'name', 'platform', 'status'])])->header('Cache-Control', 'private, no-store');
     }
 
     public function approve(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse
     {
+        abort_unless($request->user()->isOwner(), 403);
+
         return response()->json(['data' => $service->approve($approvedDevice, $request->user())]);
+    }
+
+    public function restore(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse
+    {
+        return response()->json(['data' => $service->restore($approvedDevice, $request->user())]);
     }
 
     public function revoke(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse

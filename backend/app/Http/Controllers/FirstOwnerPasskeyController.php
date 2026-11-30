@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DeviceStatus;
 use App\Models\User;
+use App\Services\DeviceAdmission;
 use App\Services\DeviceApprovalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,15 +38,18 @@ class FirstOwnerPasskeyController extends Controller
     public function store(PasskeyRegistrationRequest $request, StorePasskey $store, DeviceApprovalService $devices): JsonResponse
     {
         $result = DB::transaction(function () use ($request, $store, $devices) {
+            abort_unless(DeviceAdmission::isOpen(lock: true), 404);
             $owner = $this->owner($request);
             $key = $store($owner, 'iPhone của Chủ', $request->credential(), $request->registrationOptions());
             $device = $owner->approvedDevices()->create(['name' => 'iPhone của Chủ', 'platform' => 'ios', 'status' => DeviceStatus::Pending]);
-            $devices->approve($device, $owner);
+            $device = $devices->approve($device, $owner);
 
-            return ['id' => $key->getKey(), 'name' => $key->name, 'device_id' => $device->getKey()];
+            return [$key, $device];
         });
+        [$key, $device] = $result;
+        DeviceAdmission::remember($device);
         Cache::forget('first-owner-invite');
 
-        return response()->json($result, 201)->header('Cache-Control', 'no-store');
+        return response()->json(['id' => $key->getKey(), 'name' => $key->name, 'device_id' => $device->getKey()], 201)->header('Cache-Control', 'no-store');
     }
 }

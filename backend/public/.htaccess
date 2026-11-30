@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Always let Laravel decide whether to return the private SPA entry.
+    RewriteRule ^(?:index\.html)?$ index.php [END]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

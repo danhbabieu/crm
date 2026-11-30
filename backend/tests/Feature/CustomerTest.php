@@ -27,7 +27,7 @@ class CustomerTest extends TestCase
         $device = $this->activeDevice($seller);
 
         $first = $this->actingAs($seller)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/customers', [
                 'name' => 'Nguyễn Văn A',
                 'phone' => '090 123 4567',
@@ -37,7 +37,7 @@ class CustomerTest extends TestCase
             ->json('data.id');
 
         $second = $this->actingAs($seller)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/customers', [
                 'name' => 'Nguyễn Văn A đổi tên',
                 'phone' => '+84 90 123 4567',
@@ -54,7 +54,7 @@ class CustomerTest extends TestCase
         $accountant = $this->user(RoleKey::Accountant);
         $device = $this->activeDevice($accountant);
         $customer = $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->postJson('/api/customers', [
                 'name' => 'Trần Thị B',
                 'phone' => '0912345678',
@@ -64,7 +64,7 @@ class CustomerTest extends TestCase
 
         foreach (['Hà Nội', 'Hải Phòng'] as $province) {
             $this->actingAs($accountant)
-                ->withHeader('X-Device-Id', (string) $device->id)
+                ->withDevice($device)
                 ->postJson("/api/customers/{$customer['id']}/addresses", [
                     'label' => $province,
                     'recipient_name' => $customer['name'],
@@ -76,7 +76,7 @@ class CustomerTest extends TestCase
         }
 
         $this->actingAs($accountant)
-            ->withHeader('X-Device-Id', (string) $device->id)
+            ->withDevice($device)
             ->getJson('/api/customers?phone=+84%2091%20234%205678')
             ->assertOk()
             ->assertJsonPath('data.0.normalized_phone', '0912345678')

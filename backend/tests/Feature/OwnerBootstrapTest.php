@@ -6,9 +6,11 @@ use App\Enums\RoleKey;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class OwnerBootstrapTest extends TestCase
@@ -28,6 +30,24 @@ class OwnerBootstrapTest extends TestCase
         self::assertSame(RoleKey::Owner->value, Role::query()->findOrFail($owner->role_id)->key);
         self::assertTrue($owner->is_active);
         self::assertDatabaseMissing('users', ['email' => 'test@example.com']);
+    }
+
+    public function test_recovery_tickets_require_both_parts_and_expire_even_when_intake_is_closed(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $owner = User::factory()->for(Role::where('key', 'OWNER')->firstOrFail())->create();
+        DB::table('device_admission_settings')->update(['open' => false]);
+        $this->artisan('crm:owner-recovery', ['email' => $owner->email])->assertSuccessful();
+        $ticket = DB::table('owner_recovery_tickets')->first();
+        $this->getJson('/restore-owner/'.$ticket->locator.'/options')->assertNotFound();
+        $this->artisan('crm:owner-recovery', ['email' => $owner->email])->assertSuccessful();
+        $this->get('/restore-owner/'.$ticket->locator)->assertNotFound();
+        $new = DB::table('owner_recovery_tickets')->first();
+        $this->assertNotEquals($ticket->locator, $new->locator);
+        $this->travel(15)->minutes();
+        $this->get('/restore-owner/'.$new->locator)->assertNotFound();
+        $this->assertDatabaseCount('passkeys', 0);
+        $this->assertDatabaseCount('approved_devices', 0);
     }
 
     public function test_first_owner_challenge_requires_an_unexpired_invite_and_never_logs_in_the_guest(): void

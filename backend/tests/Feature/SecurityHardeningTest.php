@@ -45,7 +45,7 @@ class SecurityHardeningTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $sellerDevice->id)->postJson("/api/notifications/{$notification->id}/read")->assertNotFound();
+        $this->actingAs($seller)->withDevice($sellerDevice)->postJson("/api/notifications/{$notification->id}/read")->assertNotFound();
         self::assertNull($notification->fresh()->read_at);
     }
 

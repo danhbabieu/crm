@@ -146,3 +146,24 @@ Virtual host kho.nhakho.vn đã dùng chứng chỉ Let's Encrypt. Riêng ~/nhk-
 Đã cấp tài khoản Chủ do người vận hành xác nhận. Đăng ký passkey đầu tiên dùng lời mời 256 bit sinh ngẫu nhiên, chỉ lưu hash và user ID vào Laravel cache trong một giờ; bản QR chỉ được bàn giao trên máy người quản lý. URL dùng fragment để token không vào log HTTP. Server kiểm tra token, quyền Chủ, trạng thái active và chưa có passkey/thiết bị. Chỉ sau khi thư viện WebAuthn xác minh credential, giao dịch mới lưu passkey và duyệt thiết bị. Đăng nhập sau đó qua route passkey chuẩn. Muốn hủy lời mời trước hạn hãy xóa cache key first-owner-invite. Khi tài khoản đã có passkey hoặc thiết bị, luồng này đóng. Giữ QR ngoài Git, không ghi token vào nhật ký.
 
 Bản công khai hiện nối với DB của môi trường staging như đã cài. Nghiệm thu đăng nhập bằng iPhone thật và nghiệm thu nghiệp vụ, sao lưu độc lập, khôi phục ảnh trước khi nhập dữ liệu chính thức.
+
+### Cổng tiếp nhận thiết bị trên kho.nhakho.vn
+
+Chạy migration của bản phát hành trước khi chuyển mã. Cổng mới mặc định mở. Giữ bản build nguyên vẹn tại `frontend/dist` ngoài webroot, cùng cấp thư mục với `backend`. Nếu dùng đường dẫn khác, đặt `CRM_SPA_ENTRY` bằng đường dẫn tuyệt đối tới `index.html` của bản build và làm mới cache cấu hình. Chỉ chép tài nguyên tĩnh (assets, icons, manifest, sw.js) vào webroot. Laravel đọc HTML bên ngoài webroot và trả trạng thái cổng cùng tài liệu với `Cache-Control: private, no-store`.
+
+Trong `.htaccess` riêng của `~/nhk-crm-web`, giữ chính sách HTTPS, ngoại lệ ACME, chặn file ẩn và header noindex hiện có. Thay các quy tắc fallback về HTML bằng các quy tắc sau, sau các kiểm tra bảo mật và trước mọi ngoại lệ file/thư mục tồn tại. Front controller `index.php` của webroot tiếp tục nạp Laravel ngoài webroot.
+
+```apache
+RewriteEngine On
+RewriteRule ^(?:index\.html)?$ index.php [L]
+RewriteRule ^(?:api|passkeys|user/passkeys|enrollment|restore-owner)(?:/|$) index.php [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+```
+
+Tắt cache HTML trên LiteSpeed/CDN cho hostname này và xóa HTML đã cache khi chuyển bản. Trước khi đóng cổng, Chủ đăng nhập trên thiết bị đang dùng và thử tải lại. Thiết bị cũ có fingerprint trình duyệt khớp bản ghi ACTIVE sẽ nhận cookie mới sau khi xác thực. Chủ được đăng ký bằng phiên bản cũ không lưu fingerprint cần dùng quy trình khôi phục Chủ. Sau khi đóng, kiểm tra trong trình duyệt riêng tư rằng `/` và `/index.html` đều trả 302 tới `https://nhakhoa.vn`, còn yêu cầu API chưa nhận diện trả 404 rỗng. Trên thiết bị đã nhận cookie, đăng xuất rồi tải lại để kiểm tra màn Face ID. Việc xóa cookie hoặc dùng trình duyệt khác cần tiếp nhận hoặc khôi phục lại thiết bị.
+
+**Khôi phục máy Chủ.** Trên terminal riêng của máy chủ ứng dụng, chạy `php artisan crm:owner-recovery <email-của-Chủ>` trong thư mục backend. Liên kết trả về có hiệu lực 15 phút và chỉ dùng được một lần. Mỗi lần cấp liên kết mới sẽ hủy liên kết trước. Bàn giao trực tiếp cho Chủ, tránh lưu liên kết trong hệ thống ghi log hoặc nhóm chat. Nếu vẫn còn máy Chủ cũ, mở liên kết ngay trên máy đó và chọn **Xác nhận máy cũ bằng Face ID** để giữ nguyên passkey và thiết bị đang hoạt động. Khi mất máy, Chủ mở liên kết trên máy thay thế, tạo passkey rồi đăng nhập lại. Chỉ sau khi tạo passkey thành công, hệ thống thu hồi máy đang hoạt động, thay các passkey cũ và ghi lịch sử. Thao tác này sử dụng chính hồ sơ Chủ hiện có và dùng được khi cổng tiếp nhận đang đóng.
+
+**Chuyển đổi thành viên.** Trong mục Quyền truy cập, Chủ bổ sung số điện thoại cho hồ sơ cũ. Khi duyệt yêu cầu có số mới, Chủ có thể liên kết với hồ sơ cũ chưa có số. Đối chiếu mã hiện trên máy người yêu cầu trước khi duyệt. Với hồ sơ mới, Chủ chọn vai trò trong Thành viên và thiết bị để cấp quyền nghiệp vụ. Thành viên cũ cần đăng nhập lại một lần để khởi tạo bộ đếm 5 phút. Giữ cổng mở cho đến khi các máy cần giữ đã đăng nhập lại thành công.

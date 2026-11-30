@@ -17,13 +17,31 @@ class DeviceApprovalService
 
     public function approve(ApprovedDevice $device, User $actor): ApprovedDevice
     {
+        return $this->activate($device, $actor, false);
+    }
+
+    public function restore(ApprovedDevice $device, User $actor): ApprovedDevice
+    {
+        return $this->activate($device, $actor, true);
+    }
+
+    private function activate(ApprovedDevice $device, User $actor, bool $restoring): ApprovedDevice
+    {
         $this->ensurePermission($actor, 'devices.approve');
 
-        return DB::transaction(function () use ($device, $actor): ApprovedDevice {
+        return DB::transaction(function () use ($device, $actor, $restoring): ApprovedDevice {
+            $member = User::query()->lockForUpdate()->findOrFail($device->user_id);
+            if (! $member->is_active) {
+                throw new AuthorizationException('Mở khóa thành viên trước khi duyệt máy.');
+            }
             $device = ApprovedDevice::query()->lockForUpdate()->findOrFail($device->getKey());
 
-            if ($device->status === DeviceStatus::Revoked) {
-                throw new AuthorizationException('Thiết bị đã bị thu hồi.');
+            if ($restoring !== ($device->status === DeviceStatus::Revoked)) {
+                throw new AuthorizationException('Trạng thái thiết bị đã thay đổi.');
+            }
+
+            if ($device->status === DeviceStatus::Active) {
+                return $device;
             }
 
             ApprovedDevice::query()
@@ -53,8 +71,13 @@ class DeviceApprovalService
                 'revoked_by' => null,
             ]);
 
+            User::whereKey($device->user_id)->increment('session_version');
             DB::table('sessions')->where('user_id', $device->user_id)->delete();
-            $this->auditLogger->record($actor, 'device.approved', 'approved_device', $device->getKey());
+            if ($restoring) {
+                DB::table('member_enrollments')->where('user_id', $device->user_id)
+                    ->whereIn('status', ['pending', 'approved'])->update(['status' => 'rejected']);
+            }
+            $this->auditLogger->record($actor, $restoring ? 'device.restored' : 'device.approved', 'approved_device', $device->getKey());
             $this->notifications->deviceApproved($device->fresh(['user']));
 
             return $device->fresh();
@@ -66,6 +89,7 @@ class DeviceApprovalService
         $this->ensurePermission($actor, 'devices.revoke');
 
         return DB::transaction(function () use ($device, $actor): ApprovedDevice {
+            User::query()->lockForUpdate()->findOrFail($device->user_id);
             $device = ApprovedDevice::query()->lockForUpdate()->findOrFail($device->getKey());
 
             if ($device->status === DeviceStatus::Revoked) {
@@ -78,6 +102,7 @@ class DeviceApprovalService
                 'revoked_by' => $actor->getKey(),
             ]);
 
+            User::whereKey($device->user_id)->increment('session_version');
             DB::table('sessions')->where('user_id', $device->user_id)->delete();
             $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $device->getKey());
             $this->notifications->deviceRevoked($device->fresh(['user']));

@@ -47,9 +47,9 @@ class NotificationTest extends TestCase
         self::assertDatabaseHas('notifications', ['user_id' => $delivery->id, 'type' => 'delivery.updated']);
         self::assertDatabaseMissing('notifications', ['user_id' => $otherSeller->id]);
 
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $sellerDevice->id)->getJson('/api/notifications')->assertOk()->assertJsonPath('data.0.target_type', 'delivery');
+        $this->actingAs($seller)->withDevice($sellerDevice)->getJson('/api/notifications')->assertOk()->assertJsonPath('data.0.target_type', 'delivery');
         $notification = Notification::query()->where('user_id', $seller->id)->firstOrFail();
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $sellerDevice->id)->postJson("/api/notifications/{$notification->id}/read")->assertOk();
+        $this->actingAs($seller)->withDevice($sellerDevice)->postJson("/api/notifications/{$notification->id}/read")->assertOk();
         self::assertNotNull($notification->fresh()->read_at);
     }
 
@@ -59,8 +59,8 @@ class NotificationTest extends TestCase
         $device = $this->activeDevice($seller);
         $payload = ['endpoint' => 'https://push.example/subscription-1', 'public_key' => 'public', 'auth_token' => 'auth', 'content_encoding' => 'aes128gcm'];
 
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id)->postJson('/api/push-subscriptions', $payload)->assertCreated();
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id)->postJson('/api/push-subscriptions', [...$payload, 'auth_token' => 'rotated'])->assertOk();
+        $this->actingAs($seller)->withDevice($device)->postJson('/api/push-subscriptions', $payload)->assertCreated();
+        $this->actingAs($seller)->withDevice($device)->postJson('/api/push-subscriptions', [...$payload, 'auth_token' => 'rotated'])->assertOk();
         self::assertDatabaseCount('push_subscriptions', 1);
         self::assertDatabaseHas('push_subscriptions', ['user_id' => $seller->id, 'auth_token' => 'rotated']);
     }
@@ -69,7 +69,7 @@ class NotificationTest extends TestCase
     {
         $seller = $this->user(RoleKey::Seller);
         $device = $this->activeDevice($seller);
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id);
+        $this->actingAs($seller)->withDevice($device);
         $prefix = 'https://push.example/'.str_repeat('a', 1500);
 
         foreach (['Token', 'token'] as $suffix) {
@@ -121,7 +121,7 @@ class NotificationTest extends TestCase
         $otherSeller = $this->user(RoleKey::Seller);
         $product = Product::factory()->create();
 
-        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $sellerDevice->id)->postJson("/api/products/{$product->id}/reserve")->assertCreated();
+        $this->actingAs($seller)->withDevice($sellerDevice)->postJson("/api/products/{$product->id}/reserve")->assertCreated();
 
         self::assertDatabaseHas('notifications', ['user_id' => $owner->id, 'type' => 'reservation.created', 'target_id' => (string) $product->id]);
         self::assertDatabaseMissing('notifications', ['user_id' => $seller->id, 'type' => 'reservation.created']);

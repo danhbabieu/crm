@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Middleware\DeviceGate;
+use App\Http\Middleware\EnforceDeviceAdmission;
+use App\Http\Middleware\IdleSession;
 use App\Http\Middleware\RequirePermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [EnforceDeviceAdmission::class, IdleSession::class]);
+        $middleware->prependToPriorityList(StartSession::class, EnforceDeviceAdmission::class);
         $middleware->alias([
             'device.gate' => DeviceGate::class,
             'permission' => RequirePermission::class,
