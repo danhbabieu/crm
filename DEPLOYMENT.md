@@ -136,3 +136,5 @@ Resolver mặc định trả A 103.199.79.14 TTL 60 cho kho.nhakho.vn. Google Pu
 ### Cấu hình tên miền đã áp dụng ngày 30/11/2026
 
 Theo lựa chọn dùng gói AZ Pro 2 hiện có, đã tạo subdomain kho.nhakho.vn trong cPanel với document root riêng ~/nhk-crm-web. Sau thao tác, DomainInfo xác nhận main_domain là nhakho.vn, addon_domains gồm demo.1945.vn và sub_domains gồm kho.nhakho.vn. Webroot mới chỉ có cấu hình chặn truy cập; mã staging và .env vẫn ở ngoài webroot. Chưa chuyển bản ghi DNS tại nhà cung cấp DNS. Resolver trên máy vận hành còn trả 103.199.79.14. Khi ép hostname về IP hosting 45.252.248.23, HTTP trả trang mặc định cPanel, HTTPS chưa có chứng chỉ khớp hostname. Cần xác minh virtual host đã phục vụ đúng thư mục trước khi chuyển DNS, sau đó xác minh TLS và hoàn tất UAT trên thiết bị thật.
+
+Đã tạo bản ghi A kho tại Mắt Bão, giá trị 45.252.248.23, TTL 3600 ngày 30/11/2026. ns1.matbao.vn, ns2.matbao.vn, Google Public DNS và Cloudflare DNS đều trả đúng IP sau khi lưu.
