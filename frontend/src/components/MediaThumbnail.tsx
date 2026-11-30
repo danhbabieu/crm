@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useEffect, useState } from 'react'
 
 type MediaThumbnailProps = {
@@ -13,7 +14,7 @@ export function MediaThumbnail({ mediaId, deviceId, alt }: MediaThumbnailProps) 
     let active = true
     let objectUrl: string | null = null
 
-    fetch(`/api/media/${mediaId}?variant=thumbnail`, {
+    apiFetch(`/api/media/${mediaId}?variant=thumbnail`, {
       credentials: 'include',
       headers: deviceId ? { 'X-Device-Id': deviceId } : {},
     }).then(async (response) => {

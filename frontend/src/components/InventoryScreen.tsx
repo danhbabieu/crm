@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useEffect, useState } from 'react'
 import { ProductCard } from './ProductCard'
 import { ProductQuickView } from './ProductQuickView'
@@ -32,7 +33,7 @@ export function InventoryScreen({ deviceId, userId, focusProductId = null }: Inv
       if (query.trim()) params.set('q', query.trim())
       if (group) params.set('group', group)
       try {
-        const response = await fetch(`/api/products?${params.toString()}`, {
+        const response = await apiFetch(`/api/products?${params.toString()}`, {
           credentials: 'include',
           headers: deviceId ? { 'X-Device-Id': deviceId } : {},
           signal: controller.signal,
@@ -56,7 +57,7 @@ export function InventoryScreen({ deviceId, userId, focusProductId = null }: Inv
   useEffect(() => {
     if (!focusProductId) return
     const controller = new AbortController()
-    fetch(`/api/products/${focusProductId}`, { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {}, signal: controller.signal })
+    apiFetch(`/api/products/${focusProductId}`, { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {}, signal: controller.signal })
       .then(async (response) => {
         if (response.ok) setSelected((await response.json() as { data: Product }).data)
       })

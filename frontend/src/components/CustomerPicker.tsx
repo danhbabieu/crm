@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useState } from 'react'
 
 export type Customer = {
@@ -23,7 +24,7 @@ export function CustomerPicker({ deviceId, onSelected }: CustomerPickerProps) {
   async function search(): Promise<void> {
     setBusy(true)
     setMessage('')
-    const response = await fetch(`/api/customers?phone=${encodeURIComponent(phone)}`, { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch(`/api/customers?phone=${encodeURIComponent(phone)}`, { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) setCustomers((await response.json() as { data: Customer[] }).data)
     else setMessage('Không tìm thấy khách hoặc số điện thoại chưa hợp lệ.')
     setBusy(false)
@@ -32,7 +33,7 @@ export function CustomerPicker({ deviceId, onSelected }: CustomerPickerProps) {
   async function create(): Promise<void> {
     setBusy(true)
     setMessage('')
-    const response = await fetch('/api/customers', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...(deviceId ? { 'X-Device-Id': deviceId } : {}) }, body: JSON.stringify({ name, phone }) })
+    const response = await apiFetch('/api/customers', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', ...(deviceId ? { 'X-Device-Id': deviceId } : {}) }, body: JSON.stringify({ name, phone }) })
     if (response.ok) onSelected((await response.json() as { data: Customer }).data)
     else setMessage('Không thể tạo khách hàng.')
     setBusy(false)

@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useCallback, useEffect, useState } from 'react'
 
 type FinancePanelProps = {
@@ -18,7 +19,7 @@ export function FinancePanel({ deviceId, role }: FinancePanelProps) {
   const [message, setMessage] = useState('')
 
   const loadPending = useCallback(async (): Promise<PendingFinance> => {
-    const response = await fetch('/api/finance/pending', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch('/api/finance/pending', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (!response.ok) throw new Error('Không thể tải tiền chờ nhập quỹ.')
     return (await response.json() as { data: PendingFinance }).data
   }, [deviceId])
@@ -43,7 +44,7 @@ export function FinancePanel({ deviceId, role }: FinancePanelProps) {
   }, [loadPending])
 
   async function fund(orderId: number): Promise<void> {
-    const response = await fetch(`/api/orders/${orderId}/fund`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch(`/api/orders/${orderId}/fund`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) await refresh()
     else setMessage('Không thể nhập quỹ đơn này.')
   }

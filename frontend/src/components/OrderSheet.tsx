@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useState } from 'react'
 import { CustomerPicker, type Customer } from './CustomerPicker'
 import type { Product } from '../types'
@@ -19,7 +20,7 @@ export function OrderSheet({ product, deviceId, onCreated, onClose }: OrderSheet
     if (!customer || !salePrice) return
     setBusy(true)
     setError('')
-    const response = await fetch('/api/orders', {
+    const response = await apiFetch('/api/orders', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(deviceId ? { 'X-Device-Id': deviceId } : {}) },

@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useCallback, useEffect, useState } from 'react'
 import { PushSetup } from './PushSetup'
 
@@ -24,7 +25,7 @@ export function NotificationPanel({ deviceId }: NotificationPanelProps) {
   const [message, setMessage] = useState('')
 
   const loadNotifications = useCallback(async (): Promise<AppNotification[]> => {
-    const response = await fetch('/api/notifications', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch('/api/notifications', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (!response.ok) throw new Error('Không thể tải thông báo.')
     return (await response.json() as { data: AppNotification[] }).data
   }, [deviceId])
@@ -50,7 +51,7 @@ export function NotificationPanel({ deviceId }: NotificationPanelProps) {
 
   async function markRead(notification: AppNotification): Promise<void> {
     if (notification.read_at) return
-    const response = await fetch(`/api/notifications/${notification.id}/read`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch(`/api/notifications/${notification.id}/read`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item))
   }
 

@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 
@@ -34,7 +35,7 @@ export function MediaUpload({ entityType, entityId, deviceId, onUploaded }: Medi
     formData.append('image', image)
 
     try {
-      const response = await fetch('/api/media', {
+      const response = await apiFetch('/api/media', {
         method: 'POST',
         credentials: 'include',
         headers: deviceId ? { 'X-Device-Id': deviceId } : {},

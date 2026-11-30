@@ -1,3 +1,4 @@
+import { apiFetch } from './http'
 import { useCallback, useEffect, useState } from 'react'
 import { usePasskeyVerify } from '@laravel/passkeys/react'
 import { InventoryScreen } from './components/InventoryScreen'
@@ -53,7 +54,7 @@ function App() {
   const deviceId = window.localStorage.getItem(deviceIdKey)
 
   const loadSession = useCallback(async (): Promise<SessionLoadResult> => {
-    const response = await fetch('/api/me', {
+    const response = await apiFetch('/api/me', {
       credentials: 'include',
       headers: deviceId ? { 'X-Device-Id': deviceId } : {},
     })
@@ -63,7 +64,7 @@ function App() {
     }
 
     if (response.status === 403) {
-      const pendingResponse = await fetch('/api/devices/current', { credentials: 'include' })
+      const pendingResponse = await apiFetch('/api/devices/current', { credentials: 'include' })
       if (pendingResponse.ok) {
         return { status: 'pending', device: (await pendingResponse.json() as { data: Device }).data }
       }
@@ -125,7 +126,7 @@ function App() {
 
   async function requestDevice(): Promise<void> {
     setMessage('')
-    const response = await fetch('/api/devices', {
+    const response = await apiFetch('/api/devices', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -144,19 +145,19 @@ function App() {
   }
 
   const loadDevices = useCallback(async (): Promise<Device[] | null> => {
-    const response = await fetch('/api/devices', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch('/api/devices', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (!response.ok) return null
     return (await response.json() as { data: Device[] }).data
   }, [deviceId])
 
   async function approveDevice(id: number): Promise<void> {
-    await fetch(`/api/devices/${id}/approve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    await apiFetch(`/api/devices/${id}/approve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     const nextDevices = await loadDevices()
     if (nextDevices) setDevices(nextDevices)
   }
 
   async function revokeDevice(id: number): Promise<void> {
-    await fetch(`/api/devices/${id}/revoke`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    await apiFetch(`/api/devices/${id}/revoke`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     const nextDevices = await loadDevices()
     if (nextDevices) setDevices(nextDevices)
   }
@@ -211,7 +212,10 @@ function App() {
     <main className="app-shell">
       <header className="topbar">
         <div><p className="eyebrow">XIN CHÀO, {session.name.split(' ').at(-1)?.toUpperCase()}</p><h1>{activeTab === 'inventory' ? 'Kho hàng' : activeTab === 'finance' ? 'Công việc' : 'Thông báo'}</h1></div>
-        <button className="avatar" aria-label="Mở tài khoản">{session.name.charAt(0)}</button>
+        <button className="secondary-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={async () => {
+          const response = await apiFetch('/passkeys/logout', { method: 'POST' })
+          if (response.ok) location.replace('/')
+        }}>Đăng xuất</button>
       </header>
       {activeTab === 'inventory' ? <InventoryScreen deviceId={deviceId} userId={session.id} focusProductId={focusProductId} /> : activeTab === 'finance' ? <FinancePanel deviceId={deviceId} role={session.role} /> : <NotificationPanel deviceId={deviceId} />}
       {session.role === 'OWNER' && <section className="approval-card"><div className="section-heading"><div><p className="eyebrow">QUẢN TRỊ</p><h2>Phê duyệt thiết bị</h2></div><span className="count-badge">{devices.filter((device) => device.status === 'PENDING').length}</span></div>{devices.filter((device) => device.status === 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.platform}</span></div><button className="small-button" onClick={() => approveDevice(device.id)}>Duyệt</button></div>)}{devices.filter((device) => device.status === 'PENDING').length === 0 && <p className="muted">Không có máy đang chờ.</p>}<details className="device-history"><summary>Thiết bị đã duyệt / thu hồi</summary>{devices.filter((device) => device.status !== 'PENDING').map((device) => <div className="device-row" key={device.id}><div><strong>{device.name}</strong><span>{device.user?.name ?? 'Nhân viên'} · {device.status}</span></div>{device.status === 'ACTIVE' && <button className="small-button danger-button" onClick={() => revokeDevice(device.id)}>Thu hồi</button>}</div>)}</details></section>}

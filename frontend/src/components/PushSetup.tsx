@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useState } from 'react'
 
 type PushSetupProps = { deviceId: string | null }
@@ -28,7 +29,7 @@ export function PushSetup({ deviceId }: PushSetupProps) {
       const permission = await window.Notification.requestPermission()
       if (permission !== 'granted') throw new Error('Bạn chưa cho phép thông báo.')
 
-      const configResponse = await fetch('/api/push/public-key', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+      const configResponse = await apiFetch('/api/push/public-key', { credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
       if (!configResponse.ok) throw new Error('Không thể tải cấu hình thông báo.')
       const config = (await configResponse.json() as { data: PushConfig }).data
       if (!config.enabled || !config.public_key) throw new Error('Thông báo đẩy chưa được cấu hình.')
@@ -36,7 +37,7 @@ export function PushSetup({ deviceId }: PushSetupProps) {
       const registration = await navigator.serviceWorker.ready
       const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeBase64Url(config.public_key) })
       const body = subscription.toJSON()
-      const response = await fetch('/api/push-subscriptions', {
+      const response = await apiFetch('/api/push-subscriptions', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...(deviceId ? { 'X-Device-Id': deviceId } : {}) },

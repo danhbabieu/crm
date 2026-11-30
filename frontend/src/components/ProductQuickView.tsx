@@ -1,3 +1,4 @@
+import { apiFetch } from '../http'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { MediaThumbnail } from './MediaThumbnail'
@@ -38,7 +39,7 @@ export function ProductQuickView({ product, deviceId, onClose, onUpdated, userId
     const formData = new FormData()
     formData.append('image', image)
     try {
-      const response = await fetch(`/api/products/${currentProduct.id}/maintenance/body`, {
+      const response = await apiFetch(`/api/products/${currentProduct.id}/maintenance/body`, {
         method: 'POST',
         credentials: 'include',
         headers: deviceId ? { 'X-Device-Id': deviceId } : {},
@@ -58,7 +59,7 @@ export function ProductQuickView({ product, deviceId, onClose, onUpdated, userId
   async function reserve(): Promise<void> {
     setReserveBusy(true)
     setError('')
-    const response = await fetch(`/api/products/${currentProduct.id}/reserve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
+    const response = await apiFetch(`/api/products/${currentProduct.id}/reserve`, { method: 'POST', credentials: 'include', headers: deviceId ? { 'X-Device-Id': deviceId } : {} })
     if (response.ok) onUpdated({ ...currentProduct, status: 'RESERVED', seller_id: userId })
     else setError('Sản phẩm vừa được người khác tạm chốt.')
     setReserveBusy(false)
