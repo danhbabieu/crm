@@ -39,7 +39,10 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['status', 'group']);
-            $table->index('search_document');
+            // The token search uses leading wildcards, so an InnoDB prefix index cannot accelerate it.
+            if (! in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $table->index('search_document');
+            }
         });
     }
 

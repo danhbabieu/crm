@@ -27,7 +27,12 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        if (in_array(DB::connection()->getDriverName(), ['pgsql', 'sqlite'], true)) {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            Schema::table('approved_devices', function (Blueprint $table): void {
+                $table->unsignedTinyInteger('active_marker')->nullable()->virtualAs("CASE WHEN status = 'ACTIVE' THEN 1 ELSE NULL END");
+                $table->unique(['user_id', 'active_marker'], 'approved_devices_one_active_per_user');
+            });
+        } elseif (in_array(DB::getDriverName(), ['pgsql', 'sqlite'], true)) {
             DB::statement("CREATE UNIQUE INDEX approved_devices_one_active_per_user ON approved_devices (user_id) WHERE status = 'ACTIVE'");
         }
     }

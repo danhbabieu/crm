@@ -22,6 +22,15 @@ return new class extends Migration
             $table->index(['product_id', 'status']);
         });
 
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            Schema::table('reservations', function (Blueprint $table): void {
+                $table->unsignedTinyInteger('active_marker')->nullable()->virtualAs('CASE WHEN is_active <> 0 THEN 1 ELSE NULL END');
+                $table->unique(['product_id', 'active_marker'], 'reservations_one_active_product');
+            });
+
+            return;
+        }
+
         $predicate = DB::getDriverName() === 'pgsql' ? 'is_active = true' : 'is_active = 1';
         DB::statement("CREATE UNIQUE INDEX reservations_one_active_product ON reservations (product_id) WHERE {$predicate}");
     }

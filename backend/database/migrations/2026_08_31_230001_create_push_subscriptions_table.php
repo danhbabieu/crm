@@ -11,7 +11,12 @@ return new class extends Migration
         Schema::create('push_subscriptions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->text('endpoint')->unique();
+            if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $table->text('endpoint')->collation('utf8mb4_bin');
+                $table->char('endpoint_digest', 64)->virtualAs('SHA2(endpoint, 256)')->unique();
+            } else {
+                $table->text('endpoint')->unique();
+            }
             $table->text('public_key');
             $table->text('auth_token');
             $table->string('content_encoding', 40)->default('aes128gcm');

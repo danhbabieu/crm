@@ -65,6 +65,24 @@ class NotificationTest extends TestCase
         self::assertDatabaseHas('push_subscriptions', ['user_id' => $seller->id, 'auth_token' => 'rotated']);
     }
 
+    public function test_long_push_endpoints_preserve_case_after_a_shared_prefix(): void
+    {
+        $seller = $this->user(RoleKey::Seller);
+        $device = $this->activeDevice($seller);
+        $this->actingAs($seller)->withHeader('X-Device-Id', (string) $device->id);
+        $prefix = 'https://push.example/'.str_repeat('a', 1500);
+
+        foreach (['Token', 'token'] as $suffix) {
+            $this->postJson('/api/push-subscriptions', [
+                'endpoint' => $prefix.$suffix,
+                'public_key' => 'public',
+                'auth_token' => 'token',
+            ])->assertCreated();
+        }
+
+        self::assertDatabaseCount('push_subscriptions', 2);
+    }
+
     public function test_web_push_payload_is_minimal_and_excludes_sensitive_notification_text(): void
     {
         $notification = new Notification([
