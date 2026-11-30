@@ -165,6 +165,17 @@ function App() {
 
   if (loading) return <main className="loading-screen">Đang mở Kho…</main>
 
+  if (authenticatedWithoutDevice && !pendingDevice && !session) {
+    return (
+      <main className="auth-screen">
+        <h1>Đăng ký trình duyệt này</h1>
+        <p>Anh đã đăng nhập. Đăng ký thiết bị để Chủ có thể duyệt quyền vào kho.</p>
+        <button className="primary-button" onClick={requestDevice}>Đăng ký iPhone này</button>
+        {message && <p className="notice">{message}</p>}
+      </main>
+    )
+  }
+
   if (!session && !pendingDevice) {
     return (
       <main className="auth-screen">
@@ -176,7 +187,6 @@ function App() {
         <button className="primary-button" onClick={() => passkey.verify()} disabled={!passkey.isSupported || passkey.isLoading}>
           {passkey.isLoading ? 'Đang xác thực…' : 'Đăng nhập bằng Face ID'}
         </button>
-        {authenticatedWithoutDevice && <button className="secondary-button" onClick={requestDevice}>Đăng ký iPhone này</button>}
         {!passkey.isSupported && <p className="error-text">Trình duyệt này chưa hỗ trợ passkey.</p>}
         {passkey.error && <p className="error-text">{passkey.error}</p>}
         {message && <p className="notice">{message}</p>}
@@ -190,7 +200,7 @@ function App() {
         <div className="status-icon">⏳</div>
         <p className="eyebrow">THIẾT BỊ MỚI</p>
         <h1>Chờ Chủ duyệt máy.</h1>
-        <p className="muted">{pendingDevice.name} đã được gửi yêu cầu. Dữ liệu nghiệp vụ vẫn được khóa cho đến khi duyệt.</p>
+        <p className="muted">Yêu cầu số {pendingDevice.id} của {pendingDevice.name} đang chờ duyệt. Dữ liệu nghiệp vụ vẫn được khóa cho đến khi duyệt.</p>
         <button className="secondary-button" onClick={refreshSession}>Kiểm tra lại</button>
         {message && <p className="notice">{message}</p>}
       </main>
