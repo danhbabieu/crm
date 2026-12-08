@@ -44,7 +44,6 @@ class ProductInventoryTest extends TestCase
             ->withDevice($device)
             ->postJson('/api/products', [
                 'lot_id' => $lot['id'],
-                'code' => 'DHW-001',
                 'name' => 'Đồng hồ treo tường gỗ',
                 'group' => 'WALL_CLOCK',
                 'type' => 'đồng hồ quả lắc',
@@ -54,14 +53,78 @@ class ProductInventoryTest extends TestCase
                 'source_seller_id' => $sourceSeller->id,
             ])
             ->assertCreated()
-            ->assertJsonPath('data.code', 'DHW-001')
+            ->assertJsonPath('data.code', '1')
             ->assertJsonPath('data.lot_id', $lot['id']);
 
         self::assertDatabaseHas('products', [
-            'code' => 'DHW-001',
+            'code' => '1',
             'source_seller_id' => $sourceSeller->id,
             'status' => ProductStatus::Available->value,
         ]);
+    }
+
+    public function test_location_requires_inventory_supervision_and_checks_revision(): void
+    {
+        $accountant=$this->user(RoleKey::Accountant);
+        $product=Product::factory()->create();
+        $this->actingAs($accountant)->withDevice($this->activeDevice($accountant));
+        $url="/api/products/{$product->id}/location";
+        $move=['location_code'=>'CASE_WORK','location_note'=>'Kệ số 3','revision'=>0];
+        $this->patchJson($url,$move)->assertOk()->assertJsonPath('data.location_revision',1);
+        $this->patchJson($url,$move)->assertConflict();
+        $seller=$this->user(RoleKey::Seller);
+        $this->actingAs($seller)->withDevice($this->activeDevice($seller));
+        $this->getJson("/api/products/{$product->id}")->assertOk()->assertJsonPath('data.location_note','Kệ số 3');
+        $this->patchJson($url,$move)->assertForbidden();
+        $this->postJson('/api/lots',['arrived_on'=>'2026-12-03','owner_name'=>'Chủ hàng'])->assertForbidden();
+    }
+
+    public function test_member_comments_and_two_day_hold(): void
+    {
+        $seller = $this->user(RoleKey::Seller);
+        $product = Product::factory()->create();
+        $this->actingAs($seller)->withDevice($this->activeDevice($seller))
+            ->postJson("/api/products/{$product->id}/comments", ['body'=>'Kiểm tra mặt số'])
+            ->assertCreated()->assertJsonPath('data.author.name', $seller->name);
+        $this->getJson('/api/products')->assertJsonPath('data.0.comments.0.body', 'Kiểm tra mặt số');
+        $this->postJson("/api/products/{$product->id}/reserve", ['days'=>8])->assertUnprocessable();
+        $this->postJson("/api/products/{$product->id}/reserve", ['days'=>2])->assertCreated();
+        $expiry = $this->getJson("/api/products/{$product->id}")->json('data.reservation_expires_at');
+        self::assertNotNull($expiry);
+        $this->getJson('/api/products')->assertJsonPath('data.0.reservation_expires_at', $expiry);
+        $this->postJson("/api/products/{$product->id}/comments", ['body'=>'Ghi chú thứ hai'])->assertCreated();
+        $other = $this->user(RoleKey::Seller);
+        $this->actingAs($other)->withDevice($this->activeDevice($other))->postJson("/api/products/{$product->id}/comments", ['body'=>'Đã kiểm tra'])->assertCreated();
+        $this->getJson("/api/products/{$product->id}")->assertJsonCount(4,'data.comments')
+            ->assertJsonPath('data.comments.0.body','Kiểm tra mặt số')->assertJsonPath('data.comments.1.author.name',$seller->name)
+            ->assertJsonPath('data.comments.3.author.name',$other->name);
+        $this->travel(47)->hours();
+        $this->artisan('crm:expire-holds')->assertSuccessful();
+        self::assertSame(ProductStatus::Reserved, $product->fresh()->status);
+        $this->travel(1)->hours();
+        $this->artisan('crm:expire-holds')->assertSuccessful();
+        $this->artisan('crm:expire-holds')->assertSuccessful();
+        self::assertSame(5, $product->comments()->count());
+        self::assertStringContainsString('Hệ thống tự nhả', $product->comments()->reorder('id', 'desc')->first()->body);
+        self::assertSame(ProductStatus::Available, $product->fresh()->status);
+    }
+
+    public function test_two_arrivals_from_the_same_owner_can_have_distinct_contents(): void
+    {
+        $actor = $this->user(RoleKey::Accountant);
+        $this->actingAs($actor)->withDevice($this->activeDevice($actor));
+        $arrival = ['arrived_on' => '2026-12-01', 'owner_name' => 'Chủ hàng A'];
+        $first = $this->postJson('/api/lots', $arrival)->assertCreated()->json('data.id');
+        $second = $this->postJson('/api/lots', $arrival)->assertCreated()->json('data.id');
+        $item = ['name' => 'Đồng hồ', 'group' => 'WALL_CLOCK', 'warehouse' => 'Kho A', 'listing_price' => 250000];
+        $this->postJson('/api/products', $item)->assertUnprocessable();
+        foreach ([$first, $first, $second] as $id) {
+            $this->postJson('/api/products', $item + ['lot_id' => $id])->assertCreated()
+                ->assertJsonPath('data.attributes.warehouse', 'Kho A')->assertJsonPath('data.lot_id', $id);
+        }
+        $counts = collect($this->getJson('/api/lots')->assertOk()->json('data'))->pluck('products_count', 'id');
+        self::assertSame(2, $counts[$first]);
+        self::assertSame(1, $counts[$second]);
     }
 
     public function test_product_code_is_unique(): void
@@ -80,7 +143,7 @@ class ProductInventoryTest extends TestCase
             ->assertUnprocessable();
     }
 
-    public function test_accountant_can_set_each_cost_once_but_owner_can_edit_afterward(): void
+    public function test_accountant_and_owner_can_edit_costs(): void
     {
         $accountant = $this->user(RoleKey::Accountant);
         $accountantDevice = $this->activeDevice($accountant);
@@ -99,15 +162,16 @@ class ProductInventoryTest extends TestCase
         $this->actingAs($accountant)
             ->withDevice($accountantDevice)
             ->patchJson("/api/products/{$product->id}", ['purchase_price' => 1100000])
-            ->assertForbidden();
+            ->assertOk()
+            ->assertJsonPath('data.purchase_price', 1100000);
 
         $owner = $this->user(RoleKey::Owner);
         $ownerDevice = $this->activeDevice($owner);
         $this->actingAs($owner)
             ->withDevice($ownerDevice)
-            ->patchJson("/api/products/{$product->id}", ['purchase_price' => 1100000])
+            ->patchJson("/api/products/{$product->id}", ['purchase_price' => 1200000])
             ->assertOk()
-            ->assertJsonPath('data.purchase_price', 1100000);
+            ->assertJsonPath('data.purchase_price', 1200000);
     }
 
     public function test_seller_can_see_collection_price_but_not_purchase_price(): void

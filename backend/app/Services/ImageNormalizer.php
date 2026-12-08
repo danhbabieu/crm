@@ -8,9 +8,9 @@ use Symfony\Component\Process\Process;
 class ImageNormalizer
 {
     /**
-     * @return array{mime_type: string, width: int, height: int, thumbnail_width: int, thumbnail_height: int}
+     * @return array{mime_type: string, width: int, height: int, thumbnail_width?: int, thumbnail_height?: int}
      */
-    public function normalize(string $sourcePath, string $detailPath, string $thumbnailPath): array
+    public function normalize(string $sourcePath, string $detailPath, ?string $thumbnailPath = null): array
     {
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($sourcePath);
         if (! in_array($mime, ['image/jpeg', 'image/png', 'image/heic', 'image/heif'], true)) {
@@ -52,17 +52,22 @@ class ImageNormalizer
             }
 
             $detail = $this->resize($image, (int) config('media.detail_long_edge'));
-            $thumbnail = $this->resize($image, (int) config('media.thumbnail_long_edge'));
             $this->encodeJpeg($detail, $detailPath);
-            $this->encodeJpeg($thumbnail, $thumbnailPath);
 
-            return [
+            $metadata = [
                 'mime_type' => 'image/jpeg',
                 'width' => imagesx($detail),
                 'height' => imagesy($detail),
-                'thumbnail_width' => imagesx($thumbnail),
-                'thumbnail_height' => imagesy($thumbnail),
             ];
+
+            if ($thumbnailPath !== null) {
+                $thumbnail = $this->resize($image, (int) config('media.thumbnail_long_edge'));
+                $this->encodeJpeg($thumbnail, $thumbnailPath);
+                $metadata['thumbnail_width'] = imagesx($thumbnail);
+                $metadata['thumbnail_height'] = imagesy($thumbnail);
+            }
+
+            return $metadata;
         } finally {
             if ($convertedPath !== null && is_file($convertedPath)) {
                 unlink($convertedPath);

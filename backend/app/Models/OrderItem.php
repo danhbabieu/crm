@@ -23,6 +23,6 @@ class OrderItem extends Model
 
     protected function casts(): array
     {
-        return ['collection_price_snapshot' => 'integer', 'sale_price' => 'integer'];
+        return ['expected_accessories'=>'array','handed_accessories'=>'array','collection_price_snapshot' => 'integer', 'sale_price' => 'integer'];
     }
 }

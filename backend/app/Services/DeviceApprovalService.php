@@ -25,6 +25,39 @@ class DeviceApprovalService
         return $this->activate($device, $actor, true);
     }
 
+    public function checkReplacement(User $member, ?int $expectedDeviceId): void
+    {
+        $activeDevices = $member->approvedDevices()->where('status', DeviceStatus::Active)
+            ->lockForUpdate()->pluck('id');
+
+        abort_if($activeDevices->count() > 1, 409, 'Tài khoản đang có nhiều máy hoạt động. Hãy cập nhật danh sách thiết bị rồi thử lại.');
+        abort_unless($activeDevices->first() === $expectedDeviceId, 409, 'Máy đang dùng đã thay đổi. Hãy tải lại và xác nhận lại.');
+    }
+
+    public function assertNoOtherPendingRequest(
+        User $member,
+        ?int $exceptDeviceId = null,
+        ?int $exceptEnrollmentId = null,
+    ): void {
+        $pendingDevice = ApprovedDevice::query()->where('user_id', $member->id)
+            ->where('status', DeviceStatus::Pending)
+            ->when($exceptDeviceId !== null, fn ($query) => $query->where('id', '!=', $exceptDeviceId))
+            ->lockForUpdate()->exists();
+        abort_if($pendingDevice, 409, 'Tài khoản đã có một yêu cầu máy đang chờ duyệt.');
+
+        $pendingEnrollment = DB::table('member_enrollments')->whereIn('status', ['pending', 'approved'])
+            ->where('expires_at', '>', now())
+            ->where(function ($query) use ($member): void {
+                $query->where('user_id', $member->id);
+                if ($member->phone !== null) {
+                    $query->orWhere('phone', $member->phone);
+                }
+            })
+            ->when($exceptEnrollmentId !== null, fn ($query) => $query->where('id', '!=', $exceptEnrollmentId))
+            ->lockForUpdate()->exists();
+        abort_if($pendingEnrollment, 409, 'Tài khoản đã có một yêu cầu đăng ký máy đang chờ xử lý.');
+    }
+
     private function activate(ApprovedDevice $device, User $actor, bool $restoring): ApprovedDevice
     {
         $this->ensurePermission($actor, 'devices.approve');
@@ -44,23 +77,35 @@ class DeviceApprovalService
                 return $device;
             }
 
-            ApprovedDevice::query()
-                ->where('user_id', $device->user_id)
-                ->where('status', DeviceStatus::Active)
-                ->where('id', '!=', $device->getKey())
-                ->lockForUpdate()
-                ->get()
-                ->each(function (ApprovedDevice $oldDevice) use ($actor): void {
-                    $oldDevice->update([
+            $activeDevices = ApprovedDevice::query()->where('user_id', $device->user_id)
+                ->where('status', DeviceStatus::Active)->where('id', '!=', $device->getKey())
+                ->lockForUpdate()->get();
+            abort_if($activeDevices->count() > 1, 409, 'Tài khoản đang có nhiều máy hoạt động. Hãy cập nhật danh sách thiết bị rồi thử lại.');
+
+            $activeDevices->each(function (ApprovedDevice $oldDevice) use ($actor): void {
+                $oldDevice->update([
+                    'status' => DeviceStatus::Revoked,
+                    'revoked_at' => now(),
+                    'revoked_by' => $actor->getKey(),
+                ]);
+
+                $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $oldDevice->getKey(), [
+                    'reason' => 'replaced_by_new_device',
+                ]);
+                $this->notifications->deviceRevoked($oldDevice->fresh(['user']));
+            });
+
+            ApprovedDevice::query()->where('user_id', $device->user_id)
+                ->where('status', DeviceStatus::Pending)->where('id', '!=', $device->getKey())
+                ->lockForUpdate()->get()->each(function (ApprovedDevice $pendingDevice) use ($actor): void {
+                    $pendingDevice->update([
                         'status' => DeviceStatus::Revoked,
                         'revoked_at' => now(),
                         'revoked_by' => $actor->getKey(),
                     ]);
-
-                    $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $oldDevice->getKey(), [
-                        'reason' => 'replaced_by_new_device',
+                    $this->auditLogger->record($actor, 'device.revoked', 'approved_device', $pendingDevice->getKey(), [
+                        'reason' => 'superseded_by_approved_device',
                     ]);
-                    $this->notifications->deviceRevoked($oldDevice->fresh(['user']));
                 });
 
             $device->update([
@@ -73,10 +118,8 @@ class DeviceApprovalService
 
             User::whereKey($device->user_id)->increment('session_version');
             DB::table('sessions')->where('user_id', $device->user_id)->delete();
-            if ($restoring) {
-                DB::table('member_enrollments')->where('user_id', $device->user_id)
-                    ->whereIn('status', ['pending', 'approved'])->update(['status' => 'rejected']);
-            }
+            DB::table('member_enrollments')->where('user_id', $device->user_id)
+                ->whereIn('status', ['pending', 'approved'])->update(['status' => 'rejected']);
             $this->auditLogger->record($actor, $restoring ? 'device.restored' : 'device.approved', 'approved_device', $device->getKey());
             $this->notifications->deviceApproved($device->fresh(['user']));
 

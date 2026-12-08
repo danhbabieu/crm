@@ -34,7 +34,17 @@ class User extends Authenticatable implements PasskeyUser
 
     public function hasPermission(string $permission): bool
     {
-        return $this->is_active && $this->role?->grants($permission) === true;
+        return $this->is_active && ($this->isOwner() || !in_array($permission,$this->workflow_denied ?? [],true)) && $this->role?->grants($permission) === true;
+    }
+
+    public function overseesInventory(): bool
+    {
+        return $this->isOwner() || ($this->role?->key === 'ACCOUNTANT' && $this->hasPermission('inventory.view'));
+    }
+
+    public function overseesOrders(): bool
+    {
+        return $this->isOwner() || ($this->role?->key === 'ACCOUNTANT' && $this->hasPermission('orders.view'));
     }
 
     public function isOwner(): bool
@@ -52,7 +62,7 @@ class User extends Authenticatable implements PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_active' => 'boolean',
+            'workflow_denied' => 'array', 'is_active' => 'boolean',
         ];
     }
 }

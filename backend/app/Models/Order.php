@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['customer_id', 'seller_id', 'status', 'customer_name_snapshot', 'customer_phone_snapshot', 'customer_address_snapshot', 'confirmed_at', 'sold_at'])]
+#[Fillable(['board_stage', 'cod_amount', 'customer_id', 'seller_id', 'status', 'customer_name_snapshot', 'customer_phone_snapshot', 'customer_address_snapshot', 'confirmed_at', 'sold_at'])]
 class Order extends Model
 {
     /** @return BelongsTo<Customer, $this> */
@@ -30,6 +30,18 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function activity(): HasMany
+    {
+        return $this->hasMany(AuditLog::class,'entity_id')->where('entity_type','order')
+            ->where(fn($q)=>$q->where('action','like','settlement.%')->orWhereIn('action',['order.created','order.seller.transferred']))
+            ->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
+    public function delivery(): HasOne
+    {
+        return $this->hasOne(Delivery::class);
+    }
+
     public function fundEntry(): HasOne
     {
         return $this->hasOne(FundEntry::class);
@@ -42,6 +54,6 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['status' => OrderStatus::class, 'customer_address_snapshot' => 'array', 'confirmed_at' => 'datetime', 'sold_at' => 'datetime'];
+        return ['cod_amount' => 'integer', 'status' => OrderStatus::class, 'customer_address_snapshot' => 'array', 'confirmed_at' => 'datetime', 'sold_at' => 'datetime'];
     }
 }

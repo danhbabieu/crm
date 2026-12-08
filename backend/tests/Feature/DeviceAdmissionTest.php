@@ -47,7 +47,7 @@ class DeviceAdmissionTest extends TestCase
     {
         $this->closeAdmission();
         foreach (['/', '/index.html'] as $path) {
-            $this->get($path)->assertRedirect('https://nhakhoa.vn')->assertDontSee('Game Săn');
+            $this->get($path)->assertRedirect('https://nhakho.vn')->assertDontSee('Game Săn');
         }
         foreach (['/api/me', '/passkeys/login/options', '/passkeys/first-owner/options', '/user/passkeys/options'] as $path) {
             $this->getJson($path)->assertNotFound()->assertContent('');
@@ -64,10 +64,10 @@ class DeviceAdmissionTest extends TestCase
         $this->closeAdmission();
         $this->get('/')->assertOk();
         $device->user->update(['is_active' => false]);
-        $this->get('/')->assertRedirect('https://nhakhoa.vn');
+        $this->get('/')->assertRedirect('https://nhakho.vn');
         $device->user->update(['is_active' => true]);
         $device->update(['status' => DeviceStatus::Revoked]);
-        $this->get('/')->assertRedirect('https://nhakhoa.vn');
+        $this->get('/')->assertRedirect('https://nhakho.vn');
     }
 
     private function closeAdmission(): void

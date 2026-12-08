@@ -15,8 +15,14 @@ class OrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        if ($request->boolean('seller_options')) {
+            abort_unless($request->user()->overseesOrders(),403);
+            $sellers = \App\Models\User::where('is_active',true)->whereHas('role',fn($q)=>$q->where('key','SELLER'))
+                ->orderBy('name')->get()->filter(fn($u)=>$u->hasPermission('orders.manage'))->values()->map->only(['id','name']);
+            return response()->json(['data'=>$sellers]);
+        }
         $query = Order::query()->with(['items', 'seller', 'customer']);
-        if (! $request->user()->isOwner() && ! $request->user()->hasPermission('pricing.purchase.view')) {
+        if (! $request->user()->overseesOrders()) {
             $query->where('seller_id', $request->user()->id);
         }
 
@@ -26,11 +32,16 @@ class OrderController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'seller_id' => ['sometimes','integer'],
+            'customer_name' => ['nullable', 'string', 'max:160'],
+            'customer_phone' => ['nullable', 'string', 'max:40'],
+            'customer_address' => ['nullable', 'string', 'max:240'],
+            'cod_amount' => ['nullable', 'integer', 'min:0', 'max:9999999999999'],
+            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'address_id' => ['nullable', 'integer'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
-            'items.*.sale_price' => ['required', 'integer', 'min:0'],
+            'items.*.sale_price' => ['nullable', 'integer', 'min:0'],
         ]);
         $order = $this->service->create($request->user(), $validated);
 
@@ -64,6 +75,7 @@ class OrderController extends Controller
             'status' => $order->status->value,
             'customer_id' => $order->customer_id,
             'seller_id' => $order->seller_id,
+            'cod_amount' => $order->cod_amount,
             'customer_snapshot' => [
                 'name' => $order->customer_name_snapshot,
                 'phone' => $order->customer_phone_snapshot,

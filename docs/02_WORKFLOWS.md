@@ -73,6 +73,6 @@ Chủ: thấy toàn bộ.
 Đơn cũ giữ nguyên → product `RETURNED` → chủ kiểm tra → chủ bấm Tiếp tục bán → product `AVAILABLE` → hàng xuất hiện lại trong kho chung.
 
 ## Thiết bị
-Tạo user nội bộ → đăng ký passkey → device `PENDING` → chủ duyệt → device `ACTIVE`.
+Tài khoản được nhận diện bằng số điện thoại đã chuẩn hóa và duy nhất. Gán số một lần, không đổi sau đó. Thành viên gửi một yêu cầu đổi/đăng ký thiết bị → Chủ xác nhận danh tính và máy đang hoạt động → duyệt yêu cầu → thành viên hoàn tất tạo passkey → trong một giao dịch máy mới thành `ACTIVE`, máy cũ bị `REVOKED`, các phiên cũ bị vô hiệu hóa và yêu cầu trùng bị kết thúc. Nếu tạo passkey thất bại, máy cũ vẫn hoạt động. Sau khi hoàn tất, thành viên đăng nhập bằng passkey. Mỗi tài khoản chỉ có một máy hoạt động và tối đa một yêu cầu máy đang chờ, tính chung giữa các luồng.
 
-Đổi máy: máy mới chờ duyệt → chủ duyệt → máy cũ `REVOKED` + session cũ bị hủy.
+Đổi máy: máy mới chờ duyệt → Chủ xác nhận snapshot và duyệt → thành viên tạo passkey hợp lệ trên máy mới → máy mới `ACTIVE`, máy cũ `REVOKED`, session cũ bị hủy. Nếu tạo passkey thất bại, máy cũ vẫn dùng được.

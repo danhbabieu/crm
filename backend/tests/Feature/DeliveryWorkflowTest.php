@@ -91,6 +91,7 @@ class DeliveryWorkflowTest extends TestCase
         $customer = Customer::factory()->create();
         $orderId = $this->actingAs($seller)->withDevice($device)->postJson('/api/orders', ['customer_id' => $customer->id, 'items' => [['product_id' => $product->id, 'sale_price' => 2000000]]])->assertCreated()->json('data.id');
 
+        Order::whereKey($orderId)->update(['board_stage' => null]); // Order created before the settlement rollout.
         return [$seller, $device, Order::query()->findOrFail($orderId)];
     }
 

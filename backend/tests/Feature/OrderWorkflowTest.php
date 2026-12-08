@@ -27,6 +27,22 @@ class OrderWorkflowTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    public function test_optional_contact_cod_and_order_history(): void
+    {
+        $seller = $this->user(RoleKey::Seller);
+        $this->actingAs($seller)->withDevice($this->activeDevice($seller));
+        foreach ([[], ['cod_amount' => 0], ['customer_address' => 'Kho A'], ['customer_name' => 'An', 'customer_phone' => '0981234567', 'cod_amount' => 250000]] as $contact) {
+            $product = Product::factory()->create();
+            $this->postJson('/api/orders', $contact + ['items' => [['product_id' => $product->id]]])
+                ->assertCreated()->assertJsonPath('data.cod_amount', $contact['cod_amount'] ?? null)
+                ->assertJsonPath('data.customer_snapshot.name', $contact['customer_name'] ?? null)
+                ->assertJsonPath('data.customer_snapshot.address.address_line', $contact['customer_address'] ?? null)
+                ->assertJsonPath('data.items.0.sale_price', null);
+            self::assertSame(1, $product->comments()->where('user_id', $seller->id)->count());
+        }
+        $this->getJson('/api/customers?prefix=09812')->assertOk()->assertJsonPath('data.0.name', 'An');
+    }
+
     public function test_one_product_cannot_have_two_active_reservations(): void
     {
         $sellerA = $this->user(RoleKey::Seller);
@@ -108,6 +124,7 @@ class OrderWorkflowTest extends TestCase
         $product = Product::factory()->create();
         $this->reserve($sellerA, $deviceA, $product);
         $order = $this->createOrder($sellerA, $deviceA, $product);
+        $order->update(['board_stage' => null]); // Exercise the historical workflow.
         $this->actingAs($sellerA)
             ->withDevice($deviceA)
             ->postJson("/api/orders/{$order->id}/sold")

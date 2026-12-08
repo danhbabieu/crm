@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
-#[Fillable(['id', 'product_id', 'user_id', 'order_id', 'status', 'is_active', 'reserved_at', 'released_at'])]
+#[Fillable(['id', 'product_id', 'user_id', 'order_id', 'status', 'is_active', 'reserved_at', 'expires_at', 'released_at'])]
 class Reservation extends Model
 {
     public $incrementing = false;
@@ -40,6 +40,6 @@ class Reservation extends Model
 
     protected function casts(): array
     {
-        return ['status' => ReservationStatus::class, 'is_active' => 'boolean', 'reserved_at' => 'datetime', 'released_at' => 'datetime'];
+        return ['status' => ReservationStatus::class, 'is_active' => 'boolean', 'expires_at' => 'datetime', 'reserved_at' => 'datetime', 'released_at' => 'datetime'];
     }
 }

@@ -16,7 +16,7 @@ export function FirstOwnerSetup({ invite, recovery }: { invite: string; recovery
         return
       }
       const result = await Passkeys.register({
-        name: 'iPhone của Chủ',
+        name: 'iPhone của Người làm thuê',
         routes: { options: path + '/options', submit: path },
       })
       if (!('device_id' in result) || typeof result.device_id !== 'number') throw new Error('Thiếu mã thiết bị.')
@@ -28,9 +28,9 @@ export function FirstOwnerSetup({ invite, recovery }: { invite: string; recovery
       setBusy(false)
     }
   }
-  return <main className="auth-screen"><h1>{recovery ? 'Khôi phục tài khoản Chủ' : 'Kích hoạt tài khoản Chủ'}</h1>
+  return <main className="auth-screen"><h1>{recovery ? 'Khôi phục tài khoản Người làm thuê' : 'Kích hoạt tài khoản Người làm thuê'}</h1>
     {existing && <button className="secondary-button" disabled={busy} onClick={() => void register(true)}>Xác nhận máy cũ bằng Face ID</button>}
-    <p>{recovery ? 'Nếu tạo passkey mới, máy và passkey cũ của Chủ sẽ bị thu hồi sau khi tạo thành công.' : 'Tạo passkey trên iPhone này, sau đó đăng nhập bằng Face ID.'}</p>
+    <p>{recovery ? 'Nếu tạo passkey mới, máy và passkey cũ của Người làm thuê sẽ bị thu hồi sau khi tạo thành công.' : 'Tạo passkey trên iPhone này, sau đó đăng nhập bằng Face ID.'}</p>
     <button className="primary-button" disabled={busy} onClick={() => void register()}>{busy ? 'Đang đăng ký…' : 'Tạo passkey'}</button>
     <p role="status">{message}</p></main>
 }

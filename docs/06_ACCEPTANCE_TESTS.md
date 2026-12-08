@@ -5,6 +5,13 @@
 - Chủ duyệt → truy cập được.
 - Duyệt máy mới → máy cũ bị revoke và request tiếp theo bị từ chối.
 - User bị khóa → mọi device bị từ chối.
+- Chuẩn hóa số theo cùng một định dạng trước khi tra cứu; một số điện thoại không thể gắn với hai tài khoản.
+- Số điện thoại đã gán không thể bị thay bằng số khác; gán lại chính số đó là thao tác idempotent.
+- Tài khoản chỉ có một yêu cầu thiết bị chưa xử lý, kể cả khi một yêu cầu đến từ luồng đăng ký và yêu cầu kia từ phiên đăng nhập.
+- Snapshot máy hoạt động đổi trước khi Chủ duyệt → trả `409`, không thay đổi máy hoặc quyền hiện tại.
+- Duyệt yêu cầu không thu hồi máy cũ; chỉ sau khi passkey mới được xác minh thì máy mới hoạt động và máy cũ bị thu hồi trong cùng giao dịch.
+- Thay máy lần thứ hai, thứ ba vẫn giữ lịch sử và không để lại hơn một máy hoạt động.
+- Migration trên dữ liệu Chủ cũ nhiều máy hoạt động giữ máy có lần dùng gần nhất, thu hồi và ghi audit các máy còn lại.
 
 ## Giá nhập
 - Kế toán điền lần đầu thành công.

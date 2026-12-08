@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'lot_id', 'source_seller_id', 'seller_id', 'code', 'name', 'group', 'type', 'brand', 'keywords',
-    'aliases', 'rod_count', 'hammer_count', 'dimensions', 'attributes', 'description', 'notes',
+    'accessories', 'aliases', 'rod_count', 'hammer_count', 'dimensions', 'attributes', 'description', 'notes',
     'purchase_price', 'collection_price', 'listing_price', 'is_public', 'status', 'body_status',
     'movement_status', 'cover_media_id', 'search_document', 'code_normalized',
 ])]
@@ -68,11 +70,34 @@ class Product extends Model
         return $this->belongsTo(Media::class, 'cover_media_id');
     }
 
+    public function activeReservation(): HasOne
+    {
+        return $this->hasOne(Reservation::class)->where('is_active', true);
+    }
+
+    public function spaPhotoEvent(): HasOne
+    {
+        return $this->hasOne(MaintenanceEvent::class)->where('type', 'BODY_SPA')
+            ->whereNotNull('media_id')->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
+    public function movementEvent(): HasOne
+    {
+        return $this->hasOne(MaintenanceEvent::class)->where('type', 'MOVEMENT')
+            ->orderByDesc('occurred_at')->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ProductComment::class)->orderBy('id');
+    }
+
     protected function casts(): array
     {
         return [
             'keywords' => 'array',
             'aliases' => 'array',
+            'accessories' => 'array',
             'dimensions' => 'array',
             'attributes' => 'array',
             'purchase_price' => 'integer',

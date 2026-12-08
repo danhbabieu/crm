@@ -14,10 +14,15 @@ class ReturnService
     public function relist(Product $product, User $actor): Product
     {
         abort_unless($actor->isOwner() && $actor->hasPermission(PermissionKey::InventoryManage->value), 403);
-        abort_if($product->status !== ProductStatus::Returned, 422, 'Sản phẩm chưa ở trạng thái hàng hoàn.');
-        $product->update(['status' => ProductStatus::Available]);
-        $this->audit->record($actor, 'product.returned.relisted', 'product', $product->id);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($product, $actor) {
+            $product = Product::lockForUpdate()->findOrFail($product->id);
+            abort_if($product->status !== ProductStatus::Returned, 422, 'Sản phẩm chưa ở trạng thái hàng hoàn.');
+            $product->comments()->create(['user_id'=>$actor->id,'body'=>'Đưa hàng hoàn trở lại kho bán.']);
+            $product->update(['status' => ProductStatus::Available]);
+            $this->audit->record($actor, 'product.returned.relisted', 'product', $product->id);
 
-        return $product->fresh();
+            app(NotificationRouter::class)->availableUpdate($product,$actor);
+            return $product->fresh();
+        });
     }
 }

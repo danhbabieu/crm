@@ -20,6 +20,7 @@ use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Http\Requests\PasskeyRegistrationRequest;
 use Laravel\Passkeys\Support\WebAuthn;
+use Webauthn\AuthenticatorSelectionCriteria;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 class MemberEnrollmentController extends Controller
@@ -73,6 +74,13 @@ class MemberEnrollmentController extends Controller
             $previous = $this->current($request, true);
             abort_if($previous && ! $previous->expires_at->isPast() && in_array($previous->status, ['pending', 'approved'], true),
                 409, 'Máy này đang có yêu cầu. Hãy kiểm tra trạng thái.');
+            if ($user) {
+                app(DeviceApprovalService::class)->assertNoOtherPendingRequest($user);
+            }
+            $activeRequest = MemberEnrollment::query()->where('phone', $phone)
+                ->whereIn('status', ['pending', 'approved'])->where('expires_at', '>', now())
+                ->lockForUpdate()->exists();
+            abort_if($activeRequest, 409, 'Số điện thoại này đang có yêu cầu trên trình duyệt khác. Hãy tiếp tục bằng trình duyệt đã đăng ký.');
             $entry = MemberEnrollment::create([
                 'phone' => $phone, 'name' => $user?->name ?? $data['name'], 'user_id' => $user?->id,
                 'device_name' => $device['device_name'] ?? 'Trình duyệt mới',
@@ -131,6 +139,7 @@ class MemberEnrollmentController extends Controller
         abort_unless($request->user()->isOwner(), 403);
         $data = $request->validate([
             'identity' => 'required|in:existing,new', 'user_id' => 'required_if:identity,existing|prohibited_if:identity,new|integer',
+            'expected_device_id' => 'present|nullable|integer',
         ]);
         try {
             DB::transaction(function () use ($enrollment, $request, $data): void {
@@ -149,7 +158,14 @@ class MemberEnrollmentController extends Controller
                         'password' => Str::random(64), 'is_active' => true]);
                     $user->forceFill(['phone' => $entry->phone])->save();
                 }
-                $entry->update(['approved_by' => $request->user()->id, 'user_id' => $user->id, 'status' => 'approved']);
+                app(DeviceApprovalService::class)->assertNoOtherPendingRequest($user, null, $entry->id);
+                app(DeviceApprovalService::class)->checkReplacement($user, $data['expected_device_id']);
+                $entry->update([
+                    'expected_device_id' => $data['expected_device_id'],
+                    'approved_by' => $request->user()->id,
+                    'user_id' => $user->id,
+                    'status' => 'approved',
+                ]);
                 $this->rejectCompeting($entry);
                 $this->audit->record($request->user(), 'enrollment.approved', 'member_enrollment', $entry->id,
                     ['user_id' => $user->id, 'identity' => $data['identity']]);
@@ -194,10 +210,13 @@ class MemberEnrollmentController extends Controller
     {
         abort_unless($this->admission->isOpen(lock: true), 404);
         $entry = $this->current($request, true);
-        abort_unless($entry && $entry->status === 'approved' && $entry->expires_at->isFuture(), 403);
+        abort_unless($entry, 403);
+        abort_if($entry->status === 'rejected', 409, 'Yêu cầu này đã bị hủy vì tài khoản đã xử lý một yêu cầu thiết bị khác. Hãy tải lại trạng thái.');
+        abort_unless($entry->status === 'approved' && $entry->expires_at->isFuture(), 403);
         $user = User::lockForUpdate()->findOrFail($entry->user_id);
         $owner = User::lockForUpdate()->findOrFail($entry->approved_by);
         abort_unless($owner->is_active && $owner->isOwner() && $user->is_active && ! $user->isOwner() && $user->phone === $entry->phone, 403);
+        app(DeviceApprovalService::class)->checkReplacement($user, $entry->expected_device_id);
 
         return [$entry, $user, $owner];
     }
@@ -208,6 +227,7 @@ class MemberEnrollmentController extends Controller
             [$entry, $user] = $this->approved($request);
             $options = $generate($user);
             $options->excludeCredentials = [];
+            $options->authenticatorSelection->authenticatorAttachment = AuthenticatorSelectionCriteria::AUTHENTICATOR_ATTACHMENT_PLATFORM;
             $request->session()->put('enrollment.ceremony', ['id' => $entry->id, 'options' => WebAuthn::toJson($options),
                 'expires' => now()->addMinutes(3)->timestamp]);
 

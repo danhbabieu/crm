@@ -104,8 +104,8 @@ class OwnerRecoveryController extends Controller
             $challenge = $request->session()->pull('owner_recovery.'.$locator);
             abort_unless(is_string($challenge), 403);
             $request->session()->put('passkey.registration_options', $challenge);
-            $key = $store($owner, 'Máy khôi phục của Chủ', $request->credential(), $request->registrationOptions());
-            $device = $owner->approvedDevices()->create(['name' => 'Máy khôi phục của Chủ', 'platform' => 'web', 'status' => DeviceStatus::Pending]);
+            $key = $store($owner, 'Máy khôi phục của Người làm thuê', $request->credential(), $request->registrationOptions());
+            $device = $owner->approvedDevices()->create(['name' => 'Máy khôi phục của Người làm thuê', 'platform' => 'web', 'status' => DeviceStatus::Pending]);
             $device = $devices->approve($device, $owner);
             $owner->passkeys()->whereKeyNot($key->id)->delete();
             DB::table('owner_recovery_tickets')->where('user_id', $owner->id)->delete();

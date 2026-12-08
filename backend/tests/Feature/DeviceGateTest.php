@@ -72,7 +72,7 @@ class DeviceGateTest extends TestCase
 
         $this->actingAs($owner)
             ->withDevice($ownerDevice)
-            ->postJson("/api/devices/{$newDevice->id}/approve")
+            ->postJson("/api/devices/{$newDevice->id}/approve", ['expected_device_id' => $oldDevice->id])
             ->assertOk()
             ->assertJsonPath('data.status', DeviceStatus::Active->value);
 
@@ -80,6 +80,37 @@ class DeviceGateTest extends TestCase
         self::assertSame(DeviceStatus::Active, $newDevice->fresh()->status);
 
         $this->actingAs($employee)->withDevice($oldDevice)->getJson('/api/me')->assertForbidden();
+    }
+
+    public function test_device_approval_rejects_a_stale_active_device_snapshot(): void
+    {
+        $owner = $this->user(RoleKey::Owner);
+        $ownerDevice = ApprovedDevice::factory()->for($owner)->create(['status' => DeviceStatus::Active]);
+        $employee = $this->user(RoleKey::Seller);
+        $active = ApprovedDevice::factory()->for($employee)->create(['status' => DeviceStatus::Active]);
+        $stale = ApprovedDevice::factory()->for($employee)->create(['status' => DeviceStatus::Pending]);
+
+        $this->actingAs($owner)->withDevice($ownerDevice)
+            ->postJson("/api/devices/{$stale->id}/approve", ['expected_device_id' => null])
+            ->assertConflict();
+
+        self::assertSame(DeviceStatus::Active, $active->fresh()->status);
+        self::assertSame(DeviceStatus::Pending, $stale->fresh()->status);
+    }
+
+    public function test_account_cannot_open_a_second_manual_device_request_while_one_is_pending(): void
+    {
+        $user = $this->user(RoleKey::Seller);
+        $user->forceFill(['phone' => '0901234567'])->save();
+        $active = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
+
+        $this->actingAs($user)->withDevice($active)
+            ->postJson('/api/devices', ['name' => 'Safari', 'platform' => 'ios', 'fingerprint' => 'fingerprint-one'])
+            ->assertCreated();
+        $this->postJson('/api/devices', ['name' => 'Chrome', 'platform' => 'ios', 'fingerprint' => 'fingerprint-two'])
+            ->assertConflict();
+
+        self::assertSame(1, $user->approvedDevices()->where('status', DeviceStatus::Pending)->count());
     }
 
     public function test_current_device_matches_this_browser_instead_of_latest_device(): void

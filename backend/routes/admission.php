@@ -26,3 +26,6 @@ Route::middleware(['auth', 'device.gate'])->group(function (): void {
         return response()->json(['open' => $open])->header('Cache-Control', 'private, no-store');
     });
 });
+
+Route::post('/api/member-devices/{member}/cleanup', [\App\Http\Controllers\Api\DeviceEnrollmentInvitationController::class, 'cleanup'])
+    ->middleware(['auth','device.gate','permission:devices.revoke']);

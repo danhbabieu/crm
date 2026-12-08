@@ -40,8 +40,8 @@ class FirstOwnerPasskeyController extends Controller
         $result = DB::transaction(function () use ($request, $store, $devices) {
             abort_unless(DeviceAdmission::isOpen(lock: true), 404);
             $owner = $this->owner($request);
-            $key = $store($owner, 'iPhone của Chủ', $request->credential(), $request->registrationOptions());
-            $device = $owner->approvedDevices()->create(['name' => 'iPhone của Chủ', 'platform' => 'ios', 'status' => DeviceStatus::Pending]);
+            $key = $store($owner, 'iPhone của Người làm thuê', $request->credential(), $request->registrationOptions());
+            $device = $owner->approvedDevices()->create(['name' => 'iPhone của Người làm thuê', 'platform' => 'ios', 'status' => DeviceStatus::Pending]);
             $device = $devices->approve($device, $owner);
 
             return [$key, $device];

@@ -20,9 +20,21 @@ class UserController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
-            'data' => User::query()->with('role:id,key,label')->get(['id', 'name', 'email', 'phone', 'role_id', 'is_active']),
+            'data' => User::query()->with('role:id,key,label')->get(['id', 'name', 'email', 'phone', 'role_id', 'is_active', 'workflow_denied']),
             'roles' => Role::query()->get(['id', 'key', 'label']),
         ]);
+    }
+
+    public function workflowAccess(Request $request, User $user, AuditLogger $audit): JsonResponse
+    {
+        abort_unless($request->user()->isOwner() && !$user->isOwner(),403);
+        $data = $request->validate(['denied'=>'present|array','denied.*'=>'distinct|in:orders.manage,delivery.manage,finance.manage']);
+        DB::transaction(function() use ($user,$data,$audit,$request) {
+            $user->workflow_denied = array_values($data['denied']);
+            $user->save();
+            $audit->record($request->user(),'user.workflow_access','user',$user->id,$data);
+        });
+        return response()->json(['ok'=>true]);
     }
 
     public function updateRole(User $user, Request $request, AuditLogger $auditLogger): JsonResponse
@@ -42,7 +54,7 @@ class UserController extends Controller
     public function updateStatus(User $user, Request $request, AuditLogger $auditLogger): JsonResponse
     {
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
-        abort_if(! $validated['is_active'] && $request->user()->is($user), 422, 'Không thể khóa tài khoản Chủ đang dùng.');
+        abort_if(! $validated['is_active'] && $request->user()->is($user), 422, 'Không thể khóa tài khoản Người làm thuê đang dùng.');
 
         DB::transaction(function () use ($user, $request, $validated, $auditLogger): void {
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
@@ -79,11 +91,13 @@ class UserController extends Controller
         try {
             DB::transaction(function () use ($user, $request, $phone, $audit): void {
                 $user = User::query()->lockForUpdate()->findOrFail($user->id);
-                if ($user->phone !== $phone) {
-                    $this->invalidateEnrollments($user);
-                    $user->forceFill(['phone' => $phone])->save();
-                    $audit->record($request->user(), 'user.phone_changed', 'user', $user->id);
+                if ($user->phone === $phone) {
+                    return;
                 }
+
+                abort_if($user->phone !== null, 409, 'Số điện thoại đã gắn với tài khoản và không thể thay đổi.');
+                $user->forceFill(['phone' => $phone])->save();
+                $audit->record($request->user(), 'user.phone_assigned', 'user', $user->id);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['phone' => 'Số điện thoại đã thuộc về thành viên khác.']);

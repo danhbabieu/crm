@@ -10,14 +10,14 @@ use App\Models\User;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\RebuildsTestSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class InnoDbConcurrencyTest extends TestCase
 {
-    use DatabaseMigrations;
+    use RebuildsTestSchema;
 
     protected function beforeRefreshingDatabase(): void
     {
@@ -77,6 +77,16 @@ class InnoDbConcurrencyTest extends TestCase
 
         ApprovedDevice::factory()->create($active);
         $this->assertSame(2, ApprovedDevice::query()->where('status', DeviceStatus::Active)->count());
+    }
+
+    public function test_duplicate_cash_receipt_cannot_commit_on_two_connections(): void
+    {
+        $actor = User::factory()->create();
+        $row = ['actor_id'=>$actor->id,'request_key'=>(string) Str::uuid(),'kind'=>'INCOME','account'=>'CASH',
+            'amount'=>150,'memo'=>'Test','booked_on'=>now()->toDateString(),'created_at'=>now()];
+        $insert = fn (Connection $connection) => $connection->table('cash_journal')->insert($row);
+        $this->assertContendingWrites($insert,$insert);
+        self::assertSame(1,DB::table('cash_journal')->count());
     }
 
     private function assertContendingWrites(Closure $writeFirst, Closure $writeSecond): void

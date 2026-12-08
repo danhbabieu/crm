@@ -27,7 +27,7 @@ class MediaPipelineTest extends TestCase
         Storage::fake('private');
     }
 
-    public function test_authenticated_inventory_user_can_upload_a_private_processed_media_pair(): void
+    public function test_authenticated_inventory_user_can_upload_one_private_processed_image(): void
     {
         $user = $this->user(RoleKey::Seller);
         $device = ApprovedDevice::factory()->for($user)->create(['status' => DeviceStatus::Active]);
@@ -42,8 +42,8 @@ class MediaPipelineTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.mime_type', 'image/jpeg')
-            ->assertJsonPath('data.width', 1600)
-            ->assertJsonPath('data.height', 800)
+            ->assertJsonPath('data.width', 960)
+            ->assertJsonPath('data.height', 480)
             ->assertJsonPath('data.thumbnail_width', 420)
             ->assertJsonPath('data.thumbnail_height', 210)
             ->assertJsonMissingPath('data.original_url');

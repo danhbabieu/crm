@@ -89,6 +89,7 @@ class FinanceWorkflowTest extends TestCase
         $customer = Customer::factory()->create();
         $orderId = $this->actingAs($seller)->withDevice($device)->postJson('/api/orders', ['customer_id' => $customer->id, 'items' => [['product_id' => $product->id, 'sale_price' => $collectionPrice + 500000]]])->assertCreated()->json('data.id');
         $order = Order::query()->findOrFail($orderId);
+        $order->update(['board_stage' => null]); // Exercise the historical workflow.
         $this->actingAs($seller)->withDevice($device)->postJson("/api/orders/{$order->id}/delivery", ['method' => 'INTERNAL'])->assertCreated();
         $delivery = Delivery::query()->where('order_id', $order->id)->firstOrFail();
         foreach (['PACKED', 'HANDED_TO_INTERNAL_DELIVERY', 'IN_TRANSIT', 'DELIVERED'] as $status) {

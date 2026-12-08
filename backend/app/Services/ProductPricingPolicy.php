@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\PermissionKey;
-use App\Models\Product;
 use App\Models\User;
 
 class ProductPricingPolicy
@@ -20,18 +19,17 @@ class ProductPricingPolicy
 
     public function canViewListing(User $user): bool
     {
-        return $user->hasPermission(PermissionKey::InventoryManage->value);
+        return $user->isOwner() || $user->hasPermission(PermissionKey::InventoryView->value);
     }
 
-    public function canWritePurchase(User $user, Product $product): bool
-    {
-        return $user->isOwner()
-            || ($user->hasPermission(PermissionKey::PurchasePriceWrite->value) && $product->purchase_price === null);
-    }
+    public const FIELDS = [
+        'purchase_price' => 'Giá nhập',
+        'collection_price' => 'Giá thu',
+        'listing_price' => 'Giá đăng',
+    ];
 
-    public function canWriteCollection(User $user, Product $product): bool
+    public function canEditPrices(User $user): bool
     {
-        return $user->isOwner()
-            || ($user->hasPermission(PermissionKey::CollectionPriceWrite->value) && $product->collection_price === null);
+        return $user->is_active && ($user->isOwner() || $user->role?->key === 'ACCOUNTANT');
     }
 }

@@ -38,6 +38,7 @@ class DeviceController extends Controller
             abort_unless(DeviceAdmission::isOpen(lock: true), 404);
             $member = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
             abort_unless($member->is_active, 403);
+            abort_unless(is_string($member->phone) && $member->phone !== '', 409, 'Tài khoản cần được gắn số điện thoại trước khi đăng ký máy.');
             $hash = hash_hmac('sha256', $validated['fingerprint'], (string) config('app.key'));
             $existing = ApprovedDevice::where('fingerprint_hash', $hash)->first();
             if ($existing) {
@@ -45,6 +46,7 @@ class DeviceController extends Controller
 
                 return $existing;
             }
+            app(DeviceApprovalService::class)->assertNoOtherPendingRequest($member);
             $device = ApprovedDevice::create([
                 'user_id' => $request->user()->id,
                 'name' => $validated['name'],
@@ -84,12 +86,30 @@ class DeviceController extends Controller
     {
         abort_unless($request->user()->isOwner(), 403);
 
-        return response()->json(['data' => $service->approve($approvedDevice, $request->user())]);
+        $data = $request->validate(['expected_device_id' => ['present', 'nullable', 'integer']]);
+
+        return DB::transaction(function () use ($service, $approvedDevice, $request, $data): JsonResponse {
+            DeviceAdmission::isOpen(lock: true);
+            $member = $approvedDevice->user()->lockForUpdate()->firstOrFail();
+            $service->assertNoOtherPendingRequest($member, $approvedDevice->id);
+            $service->checkReplacement($member, $data['expected_device_id']);
+
+            return response()->json(['data' => $service->approve($approvedDevice, $request->user())]);
+        });
     }
 
     public function restore(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse
     {
-        return response()->json(['data' => $service->restore($approvedDevice, $request->user())]);
+        $data = $request->validate(['expected_device_id' => ['present', 'nullable', 'integer']]);
+
+        return DB::transaction(function () use ($service, $approvedDevice, $request, $data): JsonResponse {
+            DeviceAdmission::isOpen(lock: true);
+            $member = $approvedDevice->user()->lockForUpdate()->firstOrFail();
+            $service->assertNoOtherPendingRequest($member, $approvedDevice->id);
+            $service->checkReplacement($member, $data['expected_device_id']);
+
+            return response()->json(['data' => $service->restore($approvedDevice, $request->user())]);
+        });
     }
 
     public function revoke(ApprovedDevice $approvedDevice, Request $request, DeviceApprovalService $service): JsonResponse

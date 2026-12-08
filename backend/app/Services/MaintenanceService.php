@@ -18,13 +18,20 @@ class MaintenanceService
         private readonly NotificationRouter $notifications,
     ) {}
 
+    public static function canWork(User $actor, Product $product): bool
+    {
+        return $actor->hasPermission('maintenance.manage') && ($actor->overseesInventory()
+            || (int) $product->seller_id === $actor->id || (int) $product->movementEvent?->assignee_id === $actor->id);
+    }
+
     /** @return array{product: Product, event: MaintenanceEvent} */
     public function completeBodySpa(Product $product, User $actor, UploadedFile $image, ?int $assigneeId = null): array
     {
-        abort_unless($actor->hasPermission(PermissionKey::MaintenanceManage->value), 403);
-        abort_if($product->body_status !== 'CHUA_SPA', 422, 'Sản phẩm đã hoàn tất spa vỏ.');
 
         return DB::transaction(function () use ($product, $actor, $image, $assigneeId): array {
+            $product = Product::lockForUpdate()->findOrFail($product->id);
+            abort_unless(self::canWork($actor, $product), 403);
+            abort_if($product->body_status !== 'CHUA_SPA', 422, 'Sản phẩm đã hoàn tất spa vỏ.');
             $event = MaintenanceEvent::create([
                 'id' => (string) Str::uuid(),
                 'product_id' => $product->id,
@@ -55,10 +62,11 @@ class MaintenanceService
     /** @return array{product: Product, event: MaintenanceEvent} */
     public function completeMovement(Product $product, User $actor, ?string $notes = null, ?int $assigneeId = null): array
     {
-        abort_unless($actor->hasPermission(PermissionKey::MaintenanceManage->value), 403);
-        abort_if($product->movement_status !== 'CHUA_BAO_DUONG', 422, 'Sản phẩm đã hoàn tất bảo dưỡng máy.');
 
         return DB::transaction(function () use ($product, $actor, $notes, $assigneeId): array {
+            $product = Product::lockForUpdate()->findOrFail($product->id);
+            abort_unless(self::canWork($actor, $product), 403);
+            abort_if($product->movement_status !== 'CHUA_BAO_DUONG', 422, 'Sản phẩm đã hoàn tất bảo dưỡng máy.');
             $event = MaintenanceEvent::create([
                 'id' => (string) Str::uuid(),
                 'product_id' => $product->id,

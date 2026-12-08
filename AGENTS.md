@@ -38,3 +38,7 @@ Xây dựng một PWA mobile-first, dùng chủ yếu trên iPhone, phục vụ 
 - TDD cho invariant, quyền, tiền và media.
 - Task nhỏ, review được, commit theo deliverable.
 - YAGNI; không thêm dashboard, CRM, chat hoặc workflow builder nếu spec không yêu cầu.
+
+## Kiểm soát từ khóa nhãn hiệu và SHTT
+
+Khi rà soát hoặc biên tập nội dung website, áp dụng đầy đủ [Quy tắc kiểm soát từ khóa nhãn hiệu và SHTT](docs/TRADEMARK_RULES.md) do người dùng cung cấp. Trước thay đổi hàng loạt, báo cáo nội dung phát hiện và phương án xử lý để được phê duyệt.

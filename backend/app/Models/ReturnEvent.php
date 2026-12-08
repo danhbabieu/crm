@@ -29,6 +29,6 @@ class ReturnEvent extends Model
 
     protected function casts(): array
     {
-        return ['occurred_at' => 'datetime'];
+        return ['expected_accessories'=>'array','received_accessories'=>'array','occurred_at' => 'datetime'];
     }
 }

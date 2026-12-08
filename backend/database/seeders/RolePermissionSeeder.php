@@ -88,7 +88,15 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($rolePermissions as $roleKey => $grants) {
-            $roles[$roleKey]->permissions()->sync(collect($grants)->pluck('id'));
+            $role = $roles[$roleKey];
+            $productFieldPermissionIds = $role->permissions()
+                ->where('permissions.key', 'like', 'product.field.%')
+                ->pluck('permissions.id')
+                ->all();
+            $role->permissions()->sync(array_values(array_unique([
+                ...collect($grants)->pluck('id')->all(),
+                ...$productFieldPermissionIds,
+            ])));
         }
     }
 }

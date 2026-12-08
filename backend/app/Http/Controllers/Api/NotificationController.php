@@ -21,9 +21,11 @@ class NotificationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $notifications = Notification::query()->where('user_id', $request->user()->id)->latest('created_at')->limit(50)->get();
+        $query = Notification::query()->where('user_id', $request->user()->id);
+        $unreadCount = (clone $query)->whereNull('read_at')->count();
+        $notifications = $query->latest('created_at')->limit(50)->get();
 
-        return response()->json(['data' => $notifications, 'unread_count' => $notifications->whereNull('read_at')->count()]);
+        return response()->json(['data' => $notifications, 'unread_count' => $unreadCount]);
     }
 
     public function read(Request $request, Notification $notification): JsonResponse

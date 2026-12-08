@@ -53,6 +53,11 @@ class DeviceAdmission
         $mode = self::isOpen() ? 'open' : 'closed';
         $html = str_replace('</head>', '<meta name="crm-admission" content="'.$mode.'"></head>', file_get_contents($entry));
 
+        if (in_array(request()->path(), ['/', 'index.html'], true)) {
+            $guard = '<script>(function(){var app=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;var recovery=/(?:first-owner|restore-owner)=/.test(location.hash);if(!app&&!recovery){location.replace("https://nhakho.vn/");}})();</script>';
+            $html = str_replace('<head>', '<head>'.$guard, $html);
+        }
+
         return response($html)->header('Cache-Control', 'private, no-store')->header('Vary', 'Cookie');
     }
 }

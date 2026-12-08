@@ -31,10 +31,11 @@ class MediaPipeline
         $tempKey = 'media/.tmp/'.Str::uuid().'.upload';
         $localSource = tempnam(sys_get_temp_dir(), 'crm-upload-');
         $localDetail = tempnam(sys_get_temp_dir(), 'crm-detail-');
-        $localThumbnail = tempnam(sys_get_temp_dir(), 'crm-thumb-');
+        $localThumb = tempnam(sys_get_temp_dir(), 'crm-preview-');
         $mediaId = (string) Str::uuid();
         $detailPath = "media/{$mediaId}/detail.jpg";
-        $thumbnailPath = "media/{$mediaId}/thumbnail.jpg";
+
+        $thumbPath = "media/{$mediaId}/thumbnail.jpg";
 
         try {
             $stream = fopen($upload->getRealPath(), 'rb');
@@ -55,13 +56,12 @@ class MediaPipeline
                 throw new InvalidMedia('Temporary upload could not be copied.');
             }
 
-            $metadata = $this->normalizer->normalize($localSource, $localDetail, $localThumbnail);
-            if (! $this->putFile($disk, $detailPath, $localDetail)) {
+            $metadata = $this->normalizer->normalize($localSource, $localDetail, $localThumb);
+            if (! $this->putFile($disk, $detailPath, $localDetail) || ! $this->putFile($disk, $thumbPath, $localThumb)) {
                 throw new InvalidMedia('Detail image could not be stored.');
             }
-            if (! $this->putFile($disk, $thumbnailPath, $localThumbnail)) {
-                throw new InvalidMedia('Thumbnail could not be stored.');
-            }
+
+            $detailSizeBytes = $disk->size($detailPath);
 
             return Media::create([
                 'id' => $mediaId,
@@ -70,23 +70,23 @@ class MediaPipeline
                 'entity_id' => $entityId,
                 'collection' => 'default',
                 'detail_path' => $detailPath,
-                'thumbnail_path' => $thumbnailPath,
+                'thumbnail_path' => $thumbPath,
                 'mime_type' => $metadata['mime_type'],
                 'width' => $metadata['width'],
                 'height' => $metadata['height'],
                 'thumbnail_width' => $metadata['thumbnail_width'],
                 'thumbnail_height' => $metadata['thumbnail_height'],
-                'detail_size_bytes' => $disk->size($detailPath),
-                'thumbnail_size_bytes' => $disk->size($thumbnailPath),
+                'detail_size_bytes' => $detailSizeBytes,
+                'thumbnail_size_bytes' => $disk->size($thumbPath),
                 'original_filename' => $upload->getClientOriginalName(),
                 'sha256' => hash_file('sha256', $localSource),
             ]);
         } catch (\Throwable $exception) {
-            $disk->delete([$detailPath, $thumbnailPath]);
+            $disk->delete([$detailPath, $thumbPath]);
             throw $exception;
         } finally {
             $disk->delete($tempKey);
-            foreach ([$localSource, $localDetail, $localThumbnail] as $path) {
+            foreach ([$localSource, $localDetail, $localThumb] as $path) {
                 if (is_file($path)) {
                     unlink($path);
                 }

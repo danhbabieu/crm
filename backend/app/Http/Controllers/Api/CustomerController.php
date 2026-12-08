@@ -16,9 +16,19 @@ class CustomerController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        if ($request->has('prefix')) {
+            $digits = preg_replace('/\D/', '', $request->string('prefix')->value());
+            $digits = preg_replace('/^84/', '0', $digits);
+            $customers = strlen($digits) >= 4
+                ? Customer::where('normalized_phone', 'like', $digits.'%')->latest()->limit(8)->get(['id','name','phone'])
+                : [];
+
+            return response()->json(['data' => $customers]);
+        }
         try {
             $phone = $request->string('phone')->value();
-            $customers = $phone === '' ? Customer::query()->latest()->limit(20)->get() : Customer::query()->where('normalized_phone', app(PhoneNormalizer::class)->normalize($phone))->get();
+            if ($phone === '') return response()->json(['data'=>[]]);
+            $customers = Customer::query()->where('normalized_phone', app(PhoneNormalizer::class)->normalize($phone))->get();
         } catch (InvalidArgumentException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }

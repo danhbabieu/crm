@@ -14,12 +14,22 @@ class ReservationController extends Controller
 
     public function store(Request $request, Product $product): JsonResponse
     {
-        $reservation = $this->service->reserve($product, $request->user());
+        $data = $request->validate(['days'=>'sometimes|integer|between:1,7','seller_id'=>'sometimes|integer|min:1']);
+        $reservation = $this->service->reserve($product,$request->user(),(int)($data['days'] ?? 1),isset($data['seller_id']) ? (int)$data['seller_id'] : null);
+
 
         return response()->json(['data' => [
             'id' => $reservation->id,
             'product' => ['id' => $reservation->product->id, 'status' => $reservation->product->status->value],
-            'user_id' => $reservation->user_id,
+            'user_id' => $reservation->user_id, 'holder'=>$reservation->user->only('id','name'),
+            'expires_at' => $reservation->expires_at?->toISOString(),
         ]], 201);
+    }
+
+    public function destroy(Request $request, Product $product): JsonResponse
+    {
+        $this->service->release($product, $request->user());
+
+        return response()->json(['data' => ['product' => ['id' => $product->id, 'status' => 'AVAILABLE']]]);
     }
 }

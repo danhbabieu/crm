@@ -7,7 +7,13 @@ React + TypeScript + PWA; Laravel; PostgreSQL; private S3-compatible object stor
 User nội bộ + Passkey/WebAuthn. Face ID do iPhone xử lý; server không nhận dữ liệu khuôn mặt.
 
 ## Approved device
-Một user mặc định một device active. Device mới `PENDING`. Chỉ chủ approve. Approve máy mới phải revoke máy cũ, revoke session/token cũ và audit.
+Số điện thoại sau chuẩn hóa là định danh cố định và duy nhất của tài khoản thành viên. Số chỉ được gán một lần; sau đó không đổi qua giao diện/API. Ràng buộc UNIQUE ở database là lớp bảo vệ cuối cùng khi có hai thao tác gán đồng thời. Tài khoản cũ chưa có số phải được Chủ liên kết trước khi đăng ký thiết bị.
+
+Passkey xác thực tài khoản; thiết bị là quyền truy cập riêng của một trình duyệt/hồ sơ trên máy. Thành viên có thể đổi máy nhiều lần nhưng tại một thời điểm chỉ có một thiết bị `ACTIVE`. Máy mới phải được Chủ duyệt và hoàn tất tạo passkey trước khi máy cũ bị thu hồi. Khi chuyển máy thành công, cùng một giao dịch sẽ kích hoạt máy mới, thu hồi máy cũ, tăng `session_version`, xóa phiên cũ, kết thúc yêu cầu cạnh tranh và ghi audit; lịch sử thiết bị cũ được giữ lại. Nếu đăng ký passkey thất bại, máy cũ vẫn hoạt động.
+
+Mỗi tài khoản chỉ có tối đa một yêu cầu thiết bị chưa xử lý, tính chung giữa đăng ký bằng số điện thoại và yêu cầu máy trong phiên đã đăng nhập. Duyệt ghi nhận ID máy đang hoạt động mà Chủ nhìn thấy; nếu trạng thái thay đổi trước lúc duyệt, server trả `409` để tránh quyết định dựa trên danh sách cũ. Duyệt chỉ có nghĩa là cho phép bước tạo passkey, không tự đăng nhập hoặc kích hoạt khi chưa xác minh passkey. Sau khi hoàn tất đăng ký, thành viên đăng nhập bằng passkey trên máy vừa được duyệt.
+
+Thiết bị Chủ cũng tuân theo một máy hoạt động. Khi nâng cấp dữ liệu cũ có nhiều máy Chủ `ACTIVE`, migration giữ máy có `last_seen_at` mới nhất (tiếp theo là `approved_at`, rồi ID), thu hồi các máy còn lại và ghi nhật ký. Trước khi chạy migration trên production phải sao lưu database; không xóa bản ghi passkey/thiết bị đã thu hồi.
 
 Device chưa approve không được nhận dữ liệu nghiệp vụ.
 
